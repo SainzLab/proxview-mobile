@@ -9,7 +9,7 @@ import '../services/storage_service.dart';
 enum AuthStatus { checking, authenticated, unauthenticated }
 
 class AuthViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
   final StorageService _storageService;
 
   AuthStatus _status = AuthStatus.checking;
@@ -24,7 +24,6 @@ class AuthViewModel extends ChangeNotifier {
       _status = AuthStatus.unauthenticated;
       _errorMessage = message;
       NotificationService().stopBackgroundService();
-      // Sesi dicabut server: hentikan juga push FCM/CallKit ke perangkat ini
       unawaited(PushNotificationService().revokeToken());
       notifyListeners();
     };
@@ -75,8 +74,6 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [fcmToken] opsional; bila tidak diberikan, token diambil otomatis dari
-  /// [PushNotificationService] (dengan timeout, gagal tidak menghalangi login).
   Future<bool> login({
     required String serverUrl,
     required String username,
@@ -163,7 +160,6 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> logout({String? reason}) async {
     await _storageService.clearSession();
     await NotificationService().stopBackgroundService();
-    // Cabut FCM token agar perangkat tidak lagi menerima panggilan darurat setelah logout
     await PushNotificationService().revokeToken();
 
     _currentUser = null;

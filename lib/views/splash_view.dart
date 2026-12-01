@@ -16,13 +16,10 @@ class SplashView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Trik UI: Menggunakan bayangan persis mengikuti bentuk teks logo
-              // agar teks putih di logo tetap terbaca di background putih
               RepaintBoundary(
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Layer 1: Bayangan (Glow Gelap)
                     Transform.translate(
                       offset: const Offset(0, 2),
                       child: ImageFiltered(
@@ -31,13 +28,11 @@ class SplashView extends StatelessWidget {
                           'assets/diskominfosubang.png',
                           width: 210,
                           fit: BoxFit.contain,
-                          // Warnai duplikat logo ini menjadi hitam transparan
                           color: Colors.black.withValues(alpha: 0.6),
                         ),
                       ),
                     ),
 
-                    // Layer 2: Logo Utama
                     Image.asset(
                       'assets/diskominfosubang.png',
                       width: 210,
@@ -47,7 +42,7 @@ class SplashView extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 16), // Jarak disesuaikan
+              const SizedBox(height: 16),
               Text(
                 'MONITORING & INCIDENT RESPONSE',
                 textAlign: TextAlign.center,

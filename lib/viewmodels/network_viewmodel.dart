@@ -4,10 +4,10 @@ import '../models/network_target_model.dart';
 import '../services/api_service.dart';
 
 class NetworkViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   List<NetworkTargetModel> _targets = [];
-  String _protocolFilter = 'ALL'; // 'ALL', 'ICMP PING', 'TCP SOCKET'
+  String _protocolFilter = 'ALL';
   String _searchQuery = '';
   bool _isLoading = false;
   bool _isFetchingTargets = false;
@@ -117,7 +117,6 @@ class NetworkViewModel extends ChangeNotifier {
         _historyCache[targetId] = points;
       }
     } catch (_) {
-      // Pertahankan cache sebelumnya jika gagal atau dibatalkan
     } finally {
       _isFetchingHistory = false;
       if (showLoading) {

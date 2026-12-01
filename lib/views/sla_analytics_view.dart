@@ -11,7 +11,6 @@ import '../viewmodels/analytics_viewmodel.dart';
 import 'common_widgets.dart';
 import 'pdf_export_sheet.dart';
 
-// Adaptive Theme Colors
 Color get _bgCard => AppTheme.bgCard;
 Color get _bgSurface => AppTheme.bgSurface;
 Color get _borderSubtle => AppTheme.borderColor;
@@ -19,7 +18,7 @@ Color get _textMain => AppTheme.textMain;
 Color get _textSecondary => AppTheme.textSecondary;
 Color get _textMuted => AppTheme.textMuted;
 Color get _textHint => AppTheme.textHint;
-const Color _mtbfAccent = Color(0xFF6366F1); // Indigo accent for MTBF
+const Color _mtbfAccent = Color(0xFF6366F1);
 
 class SlaAnalyticsView extends StatelessWidget {
   const SlaAnalyticsView({super.key});
@@ -63,7 +62,6 @@ class SlaAnalyticsView extends StatelessWidget {
   }
 }
 
-/// Widget reusable untuk Analitik Kinerja SLA (Uptime, Downtime, MTTR, MTBF & Availability)
 class SlaMetricsSection extends StatelessWidget {
   const SlaMetricsSection({super.key});
 
@@ -523,7 +521,6 @@ class SlaMetricsSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                // PERBAIKAN: Dibungkus dengan Expanded
                 child: Row(
                   children: [
                     Icon(
@@ -533,7 +530,6 @@ class SlaMetricsSection extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      // PERBAIKAN: Dibungkus dengan Expanded
                       child: Text(
                         'AVAILABILITY',
                         style: TextStyle(
@@ -543,7 +539,7 @@ class SlaMetricsSection extends StatelessWidget {
                           letterSpacing: 0.8,
                         ),
                         overflow: TextOverflow
-                            .ellipsis, // PERBAIKAN: Tambahkan ellipsis
+                            .ellipsis,
                       ),
                     ),
                   ],

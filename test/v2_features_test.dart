@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proxview/core/utils/network_tool_validator.dart';
 import 'package:proxview/models/analytics_model.dart';
 import 'package:proxview/models/network_tool_model.dart';
 
@@ -128,12 +129,10 @@ void main() {
         NetworkToolValidator.validateIpScanTarget('2001:db8::/64'),
         isNull,
       );
-      // Prefix /8 pada IPv4 harus ditolak (di luar batas aman /16 s.d. /32)
       expect(
         NetworkToolValidator.validateIpScanTarget('10.0.0.0/8'),
         isNotNull,
       );
-      // Oktet > 255 harus ditolak
       expect(
         NetworkToolValidator.validateIpScanTarget('192.168.999.0/24'),
         isNotNull,

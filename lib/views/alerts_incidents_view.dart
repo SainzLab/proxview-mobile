@@ -21,7 +21,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
   String _selectedFilter = 'Semua Status';
   final Map<String, bool> _expandedMonitoringCards = {};
 
-  // Adaptive theme colors
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _bgSurface => AppTheme.bgSurface;
   static Color get _borderSubtle => AppTheme.borderColor;
@@ -373,7 +372,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
     required bool isKepalaBidang,
     required int unhandledCount,
   }) {
-    // Tampilkan akumulasi seluruh total (frontend) untuk DOWN, CRITICAL, WARNING
     final displayDown = stats.totalDown;
     final displayCritical = stats.totalCritical;
     final displayWarning = stats.totalWarning;
@@ -474,7 +472,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
               ],
             ),
             const SizedBox(height: 12),
-            // Stacked Distribution Chart Bar
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: SizedBox(
@@ -501,7 +498,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
               ),
             ),
             const SizedBox(height: 12),
-            // 5 Kolom Stats Bar (Tanpa Persen & Ikon)
             Row(
               children: List.generate(items.length, (index) {
                 final item = items[index];
@@ -1161,7 +1157,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
     final sevColor = AppTheme.severityColor(badgeSeverity);
     final isProxmox = targetLabel.toUpperCase().contains('PROXMOX');
 
-    // Stage 1: Terdeteksi (belum ditangani), Stage 2: Perbaikan, Stage 3: Terkonfirmasi (Selesai)
     final int stage = isResolved ? 3 : (isBeingHandled ? 2 : 1);
     final bool isRecoveredWaitingConfirm =
         !isResolved && currentSeverity.toUpperCase() == 'RECOVERED';
@@ -1247,7 +1242,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Card
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: IntrinsicHeight(
@@ -1333,7 +1327,6 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
                 ),
               ),
 
-              // Body: Laporan Pemantauan (3-Step Stepper + Info Box)
               if (isExpanded) ...[
                 Divider(color: _borderSubtle, height: 1),
                 Padding(
@@ -1462,14 +1455,12 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          // Step 1 Circle: Gangguan Terdeteksi
           _buildStepCircle(
             isCompleted: true,
             isCurrent: stage == 1,
             activeColor: stage == 1 ? _textSecondary : activeStepColor,
             icon: Icons.warning,
           ),
-          // Connector 1 -> 2
           Expanded(
             child: Container(
               height: 2,
@@ -1478,21 +1469,18 @@ class _AlertsIncidentsViewState extends State<AlertsIncidentsView> {
                   : _borderSubtle,
             ),
           ),
-          // Step 2 Circle: Perbaikan
           _buildStepCircle(
             isCompleted: stage >= 3,
             isCurrent: stage == 2,
             activeColor: stage >= 3 ? activeStepColor : currentStep2Color,
             icon: stage >= 3 ? Icons.check_rounded : Icons.build_rounded,
           ),
-          // Connector 2 -> 3
           Expanded(
             child: Container(
               height: 2,
               color: step3Active ? activeStepColor : _borderSubtle,
             ),
           ),
-          // Step 3 Circle: Terkonfirmasi / Selesai
           _buildStepCircle(
             isCompleted: step3Active,
             isCurrent: step3Active,

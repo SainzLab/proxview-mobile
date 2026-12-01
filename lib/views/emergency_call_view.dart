@@ -27,7 +27,6 @@ class EmergencyCallView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
           child: Column(
             children: [
-              // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -51,7 +50,6 @@ class EmergencyCallView extends StatelessWidget {
 
               const Spacer(),
 
-              // Center Icon Container (Border netral tanpa glow mencolok)
               Container(
                 padding: const EdgeInsets.all(26),
                 decoration: BoxDecoration(
@@ -79,7 +77,6 @@ class EmergencyCallView extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Badge Severity & Target Type (Border netral)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
@@ -113,7 +110,6 @@ class EmergencyCallView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Target Name
               Text(
                 alert.targetName,
                 textAlign: TextAlign.center,
@@ -126,7 +122,6 @@ class EmergencyCallView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
-              // Message Box
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -149,7 +144,6 @@ class EmergencyCallView extends StatelessWidget {
 
               const Spacer(),
 
-              // Action Buttons
               Row(
                 children: [
                   Expanded(

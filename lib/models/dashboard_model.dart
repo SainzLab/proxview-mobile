@@ -41,7 +41,7 @@ class DashboardChartModel {
   }
 }
 
-class DashboardProxmoxSummary {
+class DashboardProxmoxSummaryModel {
   final int totalNodes;
   final int onlineNodes;
   final int offlineNodes;
@@ -54,7 +54,7 @@ class DashboardProxmoxSummary {
   final List<String> nodeNames;
   final DashboardChartModel chart;
 
-  const DashboardProxmoxSummary({
+  const DashboardProxmoxSummaryModel({
     required this.totalNodes,
     required this.onlineNodes,
     required this.offlineNodes,
@@ -68,8 +68,8 @@ class DashboardProxmoxSummary {
     required this.chart,
   });
 
-  factory DashboardProxmoxSummary.fromJson(Map<String, dynamic> json) {
-    return DashboardProxmoxSummary(
+  factory DashboardProxmoxSummaryModel.fromJson(Map<String, dynamic> json) {
+    return DashboardProxmoxSummaryModel(
       totalNodes: (json['total_nodes'] as num?)?.toInt() ?? 0,
       onlineNodes: (json['online_nodes'] as num?)?.toInt() ?? 0,
       offlineNodes: (json['offline_nodes'] as num?)?.toInt() ?? 0,
@@ -87,14 +87,14 @@ class DashboardProxmoxSummary {
   }
 }
 
-class DashboardProtocolSummary {
+class DashboardProtocolSummaryModel {
   final int total;
   final int active;
   final int up;
   final int down;
   final double avgLatencyMs;
 
-  const DashboardProtocolSummary({
+  const DashboardProtocolSummaryModel({
     required this.total,
     required this.active,
     required this.up,
@@ -102,8 +102,8 @@ class DashboardProtocolSummary {
     required this.avgLatencyMs,
   });
 
-  factory DashboardProtocolSummary.fromJson(Map<String, dynamic> json) {
-    return DashboardProtocolSummary(
+  factory DashboardProtocolSummaryModel.fromJson(Map<String, dynamic> json) {
+    return DashboardProtocolSummaryModel(
       total: (json['total'] as num?)?.toInt() ?? 0,
       active: (json['active'] as num?)?.toInt() ?? 0,
       up: (json['up'] as num?)?.toInt() ?? 0,
@@ -167,9 +167,9 @@ class DashboardSummaryModel {
   final int totalUsers;
   final int activeUsers;
   final int activeRoles;
-  final DashboardProxmoxSummary proxmox;
-  final DashboardProtocolSummary icmp;
-  final DashboardProtocolSummary tcp;
+  final DashboardProxmoxSummaryModel proxmox;
+  final DashboardProtocolSummaryModel icmp;
+  final DashboardProtocolSummaryModel tcp;
   final List<RecentIncidentModel> recentIncidents;
 
   const DashboardSummaryModel({
@@ -188,13 +188,13 @@ class DashboardSummaryModel {
       totalUsers: (usersJson['total'] as num?)?.toInt() ?? 0,
       activeUsers: (usersJson['active'] as num?)?.toInt() ?? 0,
       activeRoles: (usersJson['active_roles'] as num?)?.toInt() ?? 0,
-      proxmox: DashboardProxmoxSummary.fromJson(
+      proxmox: DashboardProxmoxSummaryModel.fromJson(
         (json['proxmox'] as Map<String, dynamic>?) ?? const {},
       ),
-      icmp: DashboardProtocolSummary.fromJson(
+      icmp: DashboardProtocolSummaryModel.fromJson(
         (json['icmp'] as Map<String, dynamic>?) ?? const {},
       ),
-      tcp: DashboardProtocolSummary.fromJson(
+      tcp: DashboardProtocolSummaryModel.fromJson(
         (json['tcp'] as Map<String, dynamic>?) ?? const {},
       ),
       recentIncidents: (json['recent_incidents'] as List?)

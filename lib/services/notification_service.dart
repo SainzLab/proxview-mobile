@@ -60,7 +60,6 @@ class NotificationService {
 
       _initialized = true;
     } catch (_) {
-      // Abaikan jika dijalankan pada environment unit test atau platform tanpa plugin
     }
   }
 
@@ -78,8 +77,6 @@ class NotificationService {
     }
   }
 
-  /// Meminta izin notifikasi runtime, full-screen call intent (Android 14+), dan pengecualian baterai
-  /// secara berurutan setelah MainActivity siap agar tidak saling bertabrakan.
   Future<void> requestRuntimeAndBackgroundPermissions() async {
     if (!_isAndroidNative || _permissionsRequested) return;
     _permissionsRequested = true;
@@ -93,7 +90,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Menjalankan atau memperbarui Android Foreground Service untuk pemantauan background
   Future<void> configureBackgroundService({
     required String baseUrl,
     required String apiToken,
@@ -109,7 +105,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Menghentikan Android Foreground Service & mematikan dering panggilan darurat
   Future<void> stopBackgroundService() async {
     if (!_isAndroidNative) return;
     _permissionsRequested = false;
@@ -118,7 +113,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Membaca data diagnostik status polling latar belakang (waktu terakhir, HTTP code, pesan status)
   Future<Map<String, dynamic>> getBackgroundDiagnostics() async {
     if (!_isAndroidNative) return {};
     try {
@@ -131,7 +125,6 @@ class NotificationService {
     return {};
   }
 
-  /// Membuka pengaturan Mulai Otomatis (Auto-start / App Battery Manager) OEM (Realme/Oppo/Xiaomi/Vivo)
   Future<void> openAutoStartSettings() async {
     if (!_isAndroidNative) return;
     try {
@@ -139,7 +132,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Menjalankan uji coba panggilan darurat dan dering alarm di perangkat
   Future<void> testEmergencyCall() async {
     if (!_isAndroidNative) return;
     try {
@@ -147,7 +139,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Menjalankan uji coba notifikasi biasa dan spanduk heads-up di perangkat
   Future<void> testStandardAlert() async {
     if (!_isAndroidNative) return;
     try {
@@ -155,7 +146,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Membaca state awal dari SharedPreferences milik Foreground Service saat aplikasi baru dibuka
   Future<InitialNotificationState> getInitialNotificationState() async {
     if (!_isAndroidNative) return const InitialNotificationState();
     try {
@@ -197,7 +187,6 @@ class NotificationService {
     }
   }
 
-  /// Sinkronisasi state alert antara Dart UI dan Background Service Android
   Future<Set<int>> syncAlertState({
     required Map<int, String> knownSeverities,
     required Set<int> dismissedCallIds,
@@ -224,7 +213,6 @@ class NotificationService {
     return dismissedCallIds;
   }
 
-  /// Memicu dering telepon + getaran panggilan darurat (seperti Telepon / WhatsApp)
   Future<void> startEmergencyCall(AlertModel alert) async {
     if (!_initialized) await initialize();
     if (_isAndroidNative) {
@@ -242,7 +230,6 @@ class NotificationService {
     await _showPluginNotification(alert, isCall: true);
   }
 
-  /// Menghentikan dering telepon, getaran, dan menutup notifikasi panggilan darurat
   Future<void> stopEmergencyCall([int? alertId]) async {
     if (_isAndroidNative) {
       try {
@@ -258,7 +245,6 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Menampilkan notifikasi saat ada gangguan baru atau perubahan severity
   Future<void> showAlertNotification(AlertModel alert) async {
     if (!_initialized) await initialize();
     final isCall = alert.isEmergencyCall &&
@@ -278,7 +264,6 @@ class NotificationService {
   static const String alertChannelName = 'Notifikasi Gangguan & Insiden';
   static const String defaultAlertMessage = 'Terdeteksi gangguan pada sistem.';
 
-  /// Format judul terpadu untuk seluruh pop-up notifikasi sistem (FCM, Polling, Background)
   static String formatNotificationTitle({
     required String severity,
     required String targetName,
@@ -295,14 +280,11 @@ class NotificationService {
         : '[$cleanSeverity] $cleanTarget';
   }
 
-  /// Format isi pesan terpadu dengan fallback bersih bila pesan kosong
   static String formatNotificationBody(String message) {
     final clean = message.trim();
     return clean.isEmpty ? defaultAlertMessage : clean;
   }
 
-  /// Menampilkan notifikasi heads-up dari payload FCM data-only (`action_type: Pesan`)
-  /// maupun fallback panggilan darurat. Aman dipanggil dari background isolate FCM.
   Future<void> showDataNotification({
     required int id,
     required String title,
@@ -373,7 +355,6 @@ class NotificationService {
       final cleanBody = formatNotificationBody(alert.message);
       final subText = isCall ? callChannelName : alertChannelName;
 
-      // Flag 4 = Notification.FLAG_INSISTENT (berdering terus-menerus sampai direspons)
       final insistentFlags = isCall ? Int32List.fromList(<int>[4]) : null;
       final vibration = isCall
           ? Int64List.fromList(<int>[0, 1000, 500, 1000, 500, 1000])

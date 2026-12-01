@@ -5,6 +5,7 @@ import '../core/theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import '../viewmodels/theme_viewmodel.dart';
 import 'common_widgets.dart';
 
 class LoginView extends StatefulWidget {
@@ -24,14 +25,13 @@ class _LoginViewState extends State<LoginView> {
   bool _showServerConfig = false;
   bool _obscureToken = true;
 
-  // Adaptive Theme Colors
   static Color get _bgMain => AppTheme.bgMain;
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _borderSubtle => AppTheme.borderColor;
   static Color get _textMain => AppTheme.textMain;
   static Color get _textSecondary => AppTheme.textSecondary;
   static Color get _textMuted => AppTheme.textMuted;
-  static const Color _primaryAccent = Color(0xFF10B981); // emerald-500
+  static const Color _primaryAccent = Color(0xFF10B981);
   static Color get _textHint => AppTheme.textHint;
 
   @override
@@ -100,7 +100,6 @@ class _LoginViewState extends State<LoginView> {
 
     final authVm = context.read<AuthViewModel>();
 
-    // FCM token kini diambil oleh AuthViewModel (dengan timeout) agar View bebas dari SDK pihak ketiga
     final ok = await authVm.login(
       serverUrl: serverUrl,
       username: username,
@@ -136,29 +135,26 @@ class _LoginViewState extends State<LoginView> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Trik UI: Drop Shadow Logo agar teks putih terbaca di light mode
                     RepaintBoundary(
                       child: Stack(
                         alignment: Alignment.centerLeft,
                         children: [
-                          // Layer 1: Shadow (Glow Gelap) - Ukuran harus SAMA PERSIS dengan logo asli
                           Transform.translate(
                             offset: const Offset(0, 1.5),
                             child: ImageFiltered(
                               imageFilter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
                               child: Image.asset(
                                 'assets/diskominfosubang.png',
-                                height: 64, // FIXED: Disamakan dengan tinggi asli
+                                height: 64,
                                 fit: BoxFit.contain,
                                 alignment: Alignment.centerLeft,
                                 color: Colors.black.withValues(alpha: 0.55),
                               ),
                             ),
                           ),
-                          // Layer 2: Original Logo
                           Image.asset(
                             'assets/diskominfosubang.png',
-                            height: 64, // FIXED: Disamakan dengan bayangan
+                            height: 64,
                             fit: BoxFit.contain,
                             alignment: Alignment.centerLeft,
                           ),
@@ -187,7 +183,6 @@ class _LoginViewState extends State<LoginView> {
                 ),
                 const SizedBox(height: 32),
 
-                // Error Message Box (Pemberitahuan ramah pengguna + Kode Error)
                 if (authVm.errorMessage != null) ...[
                   Builder(
                     builder: (context) {
@@ -300,7 +295,6 @@ class _LoginViewState extends State<LoginView> {
                   const SizedBox(height: 20),
                 ],
 
-                // Main Login Card
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -375,10 +369,10 @@ class _LoginViewState extends State<LoginView> {
                         label: 'API Token',
                         hint: 'hex token dari Web Admin',
                         icon: Icons.vpn_key_outlined,
-                        obscureText: _obscureToken, // Tambahkan properti ini
+                        obscureText: _obscureToken,
                         maxLength: 128,
                         autocorrect: false,
-                        suffixIcon: IconButton(     // Tambahkan icon mata untuk toggle
+                        suffixIcon: IconButton(
                           icon: Icon(
                             _obscureToken ? Icons.visibility_off_rounded : Icons.visibility_rounded,
                             color: _textHint,

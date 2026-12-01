@@ -4,7 +4,7 @@ import '../models/log_model.dart';
 import '../services/api_service.dart';
 
 class LogViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   List<ProxmoxTaskLogModel> _taskLogs = [];
   List<ProxmoxClusterLogModel> _clusterLogs = [];
@@ -117,7 +117,6 @@ class LogViewModel extends ChangeNotifier {
       _hasMoreSystemLogs =
           _systemLogs.length >= _systemLogLimit && _systemLogLimit < 500;
 
-      // Hanya jadikan error global jika KETIGA modul log sama-sama gagal
       if (_taskLogs.isEmpty &&
           _clusterLogs.isEmpty &&
           _systemLogs.isEmpty &&
@@ -169,15 +168,11 @@ class LogViewModel extends ChangeNotifier {
     }
   }
 
-  // --- Fungsi Infinite Scroll / Load More ---
-
   Future<void> loadMoreTasks() async {
-    // Endpoint /proxmox/tasks sudah mengembalikan seluruh task terbaru sekaligus.
     return;
   }
 
   Future<void> loadMoreClusterLogs() async {
-    // Endpoint /proxmox/cluster-logs sudah mengembalikan log cluster sekaligus.
     return;
   }
 

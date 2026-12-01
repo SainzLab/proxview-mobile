@@ -27,7 +27,6 @@ class _NetworkTargetsViewState extends State<NetworkTargetsView>
 
   static const List<String> _filters = ['ALL', 'ICMP', 'TCP'];
 
-  // Adaptive Theme Colors
   static Color get _bgMain => AppTheme.bgMain;
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _borderSubtle => AppTheme.borderColor;
@@ -350,7 +349,6 @@ class _TargetHistoryBottomSheetState extends State<_TargetHistoryBottomSheet> {
       }
     });
 
-    // Batasi interval minimum >= 8 detik agar tidak membanjiri soket jaringan
     final rawInterval = widget.target.checkInterval > 0
         ? widget.target.checkInterval
         : 10;

@@ -30,7 +30,6 @@ class ApiException implements Exception {
   @override
   String toString() => '[$code] $message';
 
-  /// Memisahkan kode error, judul ramah pengguna, dan pesan bersih dari string error
   static ({String? code, String title, String message}) parse(String raw) {
     final trimmed = raw.trim();
     final match = RegExp(r'^\[([A-Z0-9_-]+)\]\s*(.+)$', dotAll: true).firstMatch(trimmed);
@@ -74,17 +73,16 @@ class ApiException implements Exception {
   }
 }
 
-class ProxViewApiService {
+class ApiService {
   final StorageService _storageService;
   late final Dio _dio;
   String? _trustedHost = StorageService.extractHost(StorageService.defaultBaseUrl);
   void Function(int statusCode, String message)? onUnauthorizedOrForbidden;
 
-  ProxViewApiService(this._storageService) {
+  ApiService(this._storageService) {
     _dio = Dio(
       BaseOptions(
         baseUrl: StorageService.defaultBaseUrl,
-        // Timeout dijaga di bawah interval polling agar tidak terjadi penumpukan request
         connectTimeout: const Duration(seconds: 6),
         receiveTimeout: const Duration(seconds: 8),
         sendTimeout: const Duration(seconds: 6),
@@ -95,7 +93,6 @@ class ProxViewApiService {
       ),
     );
 
-    // Hanya izinkan self-signed HTTPS certificate khusus untuk host server yang dikonfigurasi
     if (!kIsWeb) {
       _dio.httpClientAdapter = IOHttpClientAdapter(
         createHttpClient: () {
@@ -136,7 +133,6 @@ class ProxViewApiService {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          // Fallback otomatis localhost <-> 10.0.2.2 di Android Emulator / Device
           if (!kIsWeb &&
               Platform.isAndroid &&
               e.requestOptions.extra['retriedLocalhost'] != true &&
@@ -166,7 +162,6 @@ class ProxViewApiService {
                 final response = await _dio.fetch(retryOpts);
                 return handler.resolve(response);
               } catch (_) {
-                // Lanjutkan ke error asli bila fallback juga gagal
               }
             }
           }
@@ -187,7 +182,6 @@ class ProxViewApiService {
     );
   }
 
-  /// Menutup seluruh koneksi socket HTTP aktif untuk mencegah kebocoran resource
   void dispose() {
     onUnauthorizedOrForbidden = null;
     _dio.close(force: true);
@@ -425,16 +419,11 @@ class ProxViewApiService {
     throw ApiException(e.toString(), code: 'ERR-SYSTEM');
   }
 
-  // ===========================================================================
-  // A. MODUL OTENTIKASI & SESI
-  // ===========================================================================
-
-  /// 1. POST /api/mobile/v1/auth/login
   Future<UserModel> login({
     required String username,
     required String password,
     required String token,
-    String? fcmToken, // Menerima fcmToken dari AuthViewModel
+    String? fcmToken,
   }) async {
     try {
       final res = await _dio.post(
@@ -443,7 +432,7 @@ class ProxViewApiService {
           'username': username.trim(),
           'password': password,
           'token': token.trim(),
-          'fcm_token': fcmToken, // Langsung kirim ke payload
+          'fcm_token': fcmToken,
         },
       );
       
@@ -468,7 +457,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 2. GET /api/mobile/v1/auth/me
   Future<UserModel> getMe() async {
     try {
       final res = await _dio.get('/auth/me');
@@ -481,11 +469,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // B. MODUL DASHBOARD & STATUS GLOBAL
-  // ===========================================================================
-
-  /// 3. GET /api/mobile/v1/system/status
   Future<SystemStatusModel> getSystemStatus({CancelToken? cancelToken}) async {
     try {
       final res = await _dio.get('/system/status', cancelToken: cancelToken);
@@ -498,7 +481,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 4. GET /api/mobile/v1/dashboard?timeframe=1h
   Future<DashboardSummaryModel> getDashboardSummary({
     String timeframe = '1h',
     CancelToken? cancelToken,
@@ -518,11 +500,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // C. MODUL ALERT & PENANGANAN INSIDEN (TICKETING)
-  // ===========================================================================
-
-  /// 5. GET /api/mobile/v1/alerts/active
   Future<List<AlertModel>> getActiveAlerts({CancelToken? cancelToken}) async {
     try {
       final res = await _dio.get('/alerts/active', cancelToken: cancelToken);
@@ -536,7 +513,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 6. GET /api/mobile/v1/alerts/history?limit=100
   Future<List<AlertModel>> getAlertHistory({
     int limit = 100,
     CancelToken? cancelToken,
@@ -557,7 +533,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 7. POST /api/mobile/v1/alerts/join (dan alias /incidents/join)
   Future<String> joinAlert(int alertId) async {
     try {
       final res = await _dio.post(
@@ -572,7 +547,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 8. POST /api/mobile/v1/alerts/resolve (dan alias /incidents/resolve)
   Future<String> resolveAlert(int alertId) async {
     try {
       final res = await _dio.post(
@@ -586,7 +560,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 9. GET /api/mobile/v1/incidents
   Future<List<IncidentTicketModel>> getIncidents({CancelToken? cancelToken}) async {
     try {
       final res = await _dio.get('/incidents', cancelToken: cancelToken);
@@ -600,7 +573,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 9b. GET /api/mobile/v1/incidents/stats
   Future<IncidentStatsModel> getIncidentStats({CancelToken? cancelToken}) async {
     try {
       final res = await _dio.get('/incidents/stats', cancelToken: cancelToken);
@@ -613,11 +585,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // D. MODUL ANALITIK SLA & MTBF (ITIL)
-  // ===========================================================================
-
-  /// 10. GET /api/mobile/v1/analytics?period=24h&severity=ALL
   Future<SlaAnalyticsResponseModel> getAnalytics({
     String period = '24h',
     String severity = 'ALL',
@@ -644,7 +611,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 10b. GET /api/mobile/v1/analytics/mtbf (alias: /analytics/summary)
   Future<SlaSummaryModel> getSlaMtbfSummary({
     String period = '24h',
     String severity = 'ALL',
@@ -674,11 +640,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // E. MODUL MONITORING NETWORK (ICMP PING & TCP SOCKET)
-  // ===========================================================================
-
-  /// 11. GET /api/mobile/v1/targets
   Future<List<NetworkTargetModel>> getTargets({CancelToken? cancelToken}) async {
     try {
       final res = await _dio.get('/targets', cancelToken: cancelToken);
@@ -692,7 +653,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 12. GET /api/mobile/v1/targets/:id/history
   Future<List<TargetLatencyPointModel>> getTargetHistory(
     int targetId, {
     CancelToken? cancelToken,
@@ -712,11 +672,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // F. MODUL MONITORING PROXMOX VE
-  // ===========================================================================
-
-  /// 13. GET /api/mobile/v1/proxmox
   Future<List<ProxmoxServerModel>> getProxmoxServers({
     CancelToken? cancelToken,
   }) async {
@@ -732,7 +687,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 14. GET /api/mobile/v1/proxmox/:id/status
   Future<List<ProxmoxNodeStatusModel>> getProxmoxNodeStatus(
     int serverId, {
     CancelToken? cancelToken,
@@ -752,8 +706,7 @@ class ProxViewApiService {
     }
   }
 
-  /// 15. GET /api/mobile/v1/proxmox/:id/resources
-  Future<ProxmoxResourcesBundle> getProxmoxResources(
+  Future<ProxmoxResourcesBundleModel> getProxmoxResources(
     int serverId, {
     CancelToken? cancelToken,
   }) async {
@@ -763,7 +716,7 @@ class ProxViewApiService {
         cancelToken: cancelToken,
       );
       final body = _ensureMap(res.data);
-      return ProxmoxResourcesBundle.fromJson(
+      return ProxmoxResourcesBundleModel.fromJson(
         (body['data'] as Map<String, dynamic>?) ?? const {},
       );
     } catch (e) {
@@ -771,11 +724,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // G. MODUL LOG & AUDIT TERPADU
-  // ===========================================================================
-
-  /// 16. GET /api/mobile/v1/proxmox/logs/tasks
   Future<List<ProxmoxTaskLogModel>> getProxmoxTaskLogs({
     CancelToken? cancelToken,
   }) async {
@@ -795,7 +743,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 17. GET /api/mobile/v1/proxmox/logs/cluster
   Future<List<ProxmoxClusterLogModel>> getProxmoxClusterLogs({
     CancelToken? cancelToken,
   }) async {
@@ -815,7 +762,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 18. GET /api/mobile/v1/proxmox/logs/task-detail?node=...&upid=...
   Future<List<String>> getProxmoxTaskDetail({
     required String node,
     required String upid,
@@ -840,7 +786,6 @@ class ProxViewApiService {
     }
   }
 
-  /// 19. GET /api/mobile/v1/logs/system?limit=200
   Future<List<SystemAuditLogModel>> getSystemAuditLogs({
     int limit = 200,
     CancelToken? cancelToken,
@@ -862,12 +807,7 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // H. MODUL NETWORK TOOLS (PING, TRACEROUTE, IP SCAN)
-  // ===========================================================================
-
-  /// 20. POST /api/mobile/v1/tools/ping
-  Future<NetworkToolResponse> runPing(
+  Future<NetworkToolResponseModel> runPing(
     String target, {
     CancelToken? cancelToken,
   }) {
@@ -878,8 +818,7 @@ class ProxViewApiService {
     );
   }
 
-  /// 21. POST /api/mobile/v1/tools/traceroute
-  Future<NetworkToolResponse> runTraceroute(
+  Future<NetworkToolResponseModel> runTraceroute(
     String target, {
     CancelToken? cancelToken,
   }) {
@@ -890,8 +829,7 @@ class ProxViewApiService {
     );
   }
 
-  /// 22. POST /api/mobile/v1/tools/ipscan
-  Future<NetworkToolResponse> runIpScan(
+  Future<NetworkToolResponseModel> runIpScan(
     String target, {
     CancelToken? cancelToken,
   }) {
@@ -902,7 +840,7 @@ class ProxViewApiService {
     );
   }
 
-  Future<NetworkToolResponse> _executeNetworkTool(
+  Future<NetworkToolResponseModel> _executeNetworkTool(
     NetworkToolType tool,
     String target, {
     CancelToken? cancelToken,
@@ -915,12 +853,11 @@ class ProxViewApiService {
         cancelToken: cancelToken,
         options: Options(
           sendTimeout: const Duration(seconds: 15),
-          // IP Scan dan Traceroute dapat memerlukan waktu hingga beberapa menit
           receiveTimeout: const Duration(minutes: 5),
         ),
       );
       final body = _ensureMap(res.data);
-      return NetworkToolResponse.fromJson(
+      return NetworkToolResponseModel.fromJson(
         body,
         statusCode: res.statusCode,
         toolType: tool,
@@ -934,7 +871,7 @@ class ProxViewApiService {
       if (status == 400 && e.response?.data != null) {
         try {
           final body = _ensureMap(e.response!.data);
-          return NetworkToolResponse.fromJson(
+          return NetworkToolResponseModel.fromJson(
             body,
             statusCode: 400,
             isValidationError: true,
@@ -949,11 +886,6 @@ class ProxViewApiService {
     }
   }
 
-  // ===========================================================================
-  // I. MODUL UNDUH LAPORAN PDF (REKAP GANGGUAN & RINGKASAN DASHBOARD)
-  // ===========================================================================
-
-  /// 23. GET /api/mobile/v1/export/pdf/incidents
   Future<({Uint8List bytes, String fileName})> downloadIncidentsPdfBytes({
     String period = '24h',
     String severity = 'ALL',
@@ -973,7 +905,6 @@ class ProxViewApiService {
     );
   }
 
-  /// 24. GET /api/mobile/v1/export/pdf/dashboard
   Future<({Uint8List bytes, String fileName})> downloadDashboardPdfBytes({
     String timeframe = '1h',
     String period = '24h',
@@ -995,7 +926,6 @@ class ProxViewApiService {
     );
   }
 
-  /// 25. GET /api/mobile/v1/export/pdf (Router Serbaguna Satu Pintu)
   Future<({Uint8List bytes, String fileName})> downloadPdfRouterBytes({
     String type = 'incidents',
     String timeframe = '1h',
@@ -1052,7 +982,6 @@ class ProxViewApiService {
         );
       }
 
-      // Validasi header magic bytes %PDF- (0x25, 0x50, 0x44, 0x46)
       final isPdfSignature = rawBytes.length >= 4 &&
           rawBytes[0] == 0x25 &&
           rawBytes[1] == 0x50 &&

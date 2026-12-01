@@ -20,7 +20,6 @@ class MonitoringAlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        // Jadwalkan ulang alarm berikutnya agar tetap hidup meski di Doze Mode
         MonitoringForegroundService.scheduleWatchdogAlarm(appCtx)
 
         val pendingResult = goAsync()
@@ -34,7 +33,6 @@ class MonitoringAlarmReceiver : BroadcastReceiver() {
             try {
                 wl.acquire(20_000L)
 
-                // Pastikan Foreground Service tetap menyala bila sempat dihentikan sistem/OEM
                 if (!MonitoringForegroundService.isServiceRunning) {
                     val svcIntent = Intent(appCtx, MonitoringForegroundService::class.java).apply {
                         action = ACTION_ALARM_POLL
@@ -50,7 +48,6 @@ class MonitoringAlarmReceiver : BroadcastReceiver() {
                     }
                 }
 
-                // Jalankan pengecekan alert langsung di thread background dengan aman
                 if (!MainActivity.isAppInForeground) {
                     MonitoringForegroundService.pollOnce(appCtx)
                 }

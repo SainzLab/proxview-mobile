@@ -3,13 +3,12 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../services/api_service.dart';
 
-/// Painter logo gelombang pulsa ProxView agar konsisten di seluruh halaman
 class PulseLogoPainter extends CustomPainter {
   final Color color;
   final double strokeWidth;
 
   const PulseLogoPainter({
-    this.color = AppTheme.statusTeal, // Emerald
+    this.color = AppTheme.statusTeal,
     this.strokeWidth = 3.2,
   });
 
@@ -43,7 +42,6 @@ class PulseLogoPainter extends CustomPainter {
   }
 }
 
-/// Utilitas terpusat untuk Pop-up Notifikasi (SnackBar) dan Dialog Konfirmasi
 class AppFeedback {
   static void showSnackBar(
     BuildContext context, {

@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../core/utils/network_tool_validator.dart';
 import '../models/network_tool_model.dart';
 import '../services/api_service.dart';
 
 class NetworkToolsViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   NetworkToolType _selectedTool = NetworkToolType.ping;
   final Map<NetworkToolType, String> _inputs = {
@@ -21,9 +22,9 @@ class NetworkToolsViewModel extends ChangeNotifier {
   Timer? _elapsedTimer;
   CancelToken? _cancelToken;
 
-  final Map<NetworkToolType, NetworkToolResponse?> _latestResults = {};
+  final Map<NetworkToolType, NetworkToolResponseModel?> _latestResults = {};
   final Map<NetworkToolType, String?> _toolErrors = {};
-  final List<NetworkToolResponse> _history = [];
+  final List<NetworkToolResponseModel> _history = [];
 
   int _externalTargetRevision = 0;
 
@@ -37,13 +38,12 @@ class NetworkToolsViewModel extends ChangeNotifier {
   int get elapsedSeconds => _elapsedSeconds;
   int get externalTargetRevision => _externalTargetRevision;
 
-  NetworkToolResponse? get currentResult => _latestResults[_selectedTool];
+  NetworkToolResponseModel? get currentResult => _latestResults[_selectedTool];
   String? get currentError => _toolErrors[_selectedTool];
-  List<NetworkToolResponse> get history => List.unmodifiable(_history);
+  List<NetworkToolResponseModel> get history => List.unmodifiable(_history);
 
   String inputFor(NetworkToolType tool) => _inputs[tool] ?? '';
 
-  /// Menghasilkan string target efektif yang dikirim ke backend
   String buildEffectiveTarget([NetworkToolType? tool]) {
     final activeTool = tool ?? _selectedTool;
     final raw = (_inputs[activeTool] ?? '').trim();
@@ -81,7 +81,6 @@ class NetworkToolsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mengisi target dari halaman lain (mis. shortcut dari Target ICMP & TCP)
   void prepareExternalTarget(
     String targetHost, {
     NetworkToolType tool = NetworkToolType.ping,
@@ -110,9 +109,6 @@ class NetworkToolsViewModel extends ChangeNotifier {
     _cancelToken?.cancel('Dibatalkan pengguna');
   }
 
-  /// Menjalankan utilitas aktif (Ping / Traceroute / IP Scan).
-  /// Mengembalikan pesan peringatan bila terjadi validasi gagal (HTTP 400 / client validation),
-  /// atau `null` bila eksekusi selesai tanpa error validasi.
   Future<({bool ok, String? feedbackMessage, bool isWarning})> executeCurrentTool() async {
     if (_isRunning) {
       return (
@@ -150,7 +146,7 @@ class NetworkToolsViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      late final NetworkToolResponse res;
+      late final NetworkToolResponseModel res;
       switch (tool) {
         case NetworkToolType.ping:
           res = await _apiService.runPing(effectiveTarget, cancelToken: token);

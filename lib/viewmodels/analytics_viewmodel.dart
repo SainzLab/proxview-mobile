@@ -4,14 +4,14 @@ import '../models/analytics_model.dart';
 import '../services/api_service.dart';
 
 class AnalyticsViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   SlaAnalyticsResponseModel? _analytics;
   SlaSummaryModel? _lightweightSummary;
   SlaSummaryModel? _sevenDaySlaSummary;
   bool _isLoadingSevenDaySummary = false;
-  String _selectedPeriod = '24h'; // '24h', '7d', '30d'
-  String _selectedSeverity = 'ALL'; // 'ALL', 'DOWN', 'CRITICAL', 'WARNING'
+  String _selectedPeriod = '24h';
+  String _selectedSeverity = 'ALL';
   bool _isLoading = false;
   bool _isFetching = false;
   String? _errorMessage;
@@ -86,7 +86,6 @@ class AnalyticsViewModel extends ChangeNotifier {
     }
   }
 
-  /// Mengambil ringkasan SLA 7 hari yang dikunci khusus untuk Dashboard (/api/mobile/v1/analytics/mtbf?period=7d&severity=ALL)
   Future<void> fetchSevenDaySlaSummary({bool showLoading = false}) async {
     if (_isLoadingSevenDaySummary) return;
     _isLoadingSevenDaySummary = true;
@@ -105,14 +104,12 @@ class AnalyticsViewModel extends ChangeNotifier {
         _sevenDaySlaSummary = res.summary;
         notifyListeners();
       } catch (_) {
-        // Abaikan kegagalan refresh silent
       }
     } finally {
       _isLoadingSevenDaySummary = false;
     }
   }
 
-  /// Mengambil ringkasan ringan KPI SLA & MTBF via `/api/mobile/v1/analytics/mtbf`
   Future<void> fetchLightweightSummary({
     String period = '24h',
     String severity = 'ALL',
@@ -128,7 +125,6 @@ class AnalyticsViewModel extends ChangeNotifier {
       );
       notifyListeners();
     } catch (_) {
-      // Abaikan kegagalan silent refresh pada kartu ringkasan ringan
     }
   }
 

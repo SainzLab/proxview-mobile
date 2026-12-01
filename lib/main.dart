@@ -17,6 +17,7 @@ import 'viewmodels/log_viewmodel.dart';
 import 'viewmodels/network_tools_viewmodel.dart';
 import 'viewmodels/network_viewmodel.dart';
 import 'viewmodels/proxmox_viewmodel.dart';
+import 'viewmodels/theme_viewmodel.dart';
 import 'views/login_view.dart';
 import 'views/splash_view.dart';
 import 'views/main_shell_view.dart';
@@ -27,19 +28,19 @@ void main() async {
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await NotificationService().initialize();
   await PushNotificationService().startListening();
-  runApp(const MyApp());
+  runApp(const ProxViewApp());
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+class ProxViewApp extends StatefulWidget {
+  const ProxViewApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  State<ProxViewApp> createState() => _ProxViewAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _ProxViewAppState extends State<ProxViewApp> {
   late final StorageService _storageService;
-  late final ProxViewApiService _apiService;
+  late final ApiService _apiService;
   late final PdfExportService _pdfExportService;
   late final NotificationService _notificationService;
 
@@ -47,7 +48,7 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _storageService = StorageService();
-    _apiService = ProxViewApiService(_storageService);
+    _apiService = ApiService(_storageService);
     _pdfExportService = PdfExportService(_apiService);
     _notificationService = NotificationService();
   }
@@ -63,7 +64,7 @@ class _MyAppState extends State<MyApp> {
     return MultiProvider(
       providers: [
         Provider<StorageService>.value(value: _storageService),
-        Provider<ProxViewApiService>.value(value: _apiService),
+        Provider<ApiService>.value(value: _apiService),
         Provider<PdfExportService>.value(value: _pdfExportService),
         ChangeNotifierProvider<ThemeViewModel>(
           create: (_) => ThemeViewModel(_storageService)..loadTheme(),

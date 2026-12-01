@@ -4,11 +4,11 @@ import '../models/dashboard_model.dart';
 import '../services/api_service.dart';
 
 class DashboardViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   SystemStatusModel? _systemStatus;
   DashboardSummaryModel? _summary;
-  String _selectedTimeframe = '1h'; // '1h', '24h', '7d'
+  String _selectedTimeframe = '1h';
   bool _isLoading = false;
   bool _isFetching = false;
   String? _errorMessage;

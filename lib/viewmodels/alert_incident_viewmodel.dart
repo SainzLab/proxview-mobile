@@ -5,7 +5,7 @@ import '../services/api_service.dart';
 import '../services/notification_service.dart';
 
 class AlertIncidentViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
   final NotificationService _notificationService;
 
   List<AlertModel> _activeAlerts = [];
@@ -38,68 +38,31 @@ class AlertIncidentViewModel extends ChangeNotifier {
   List<AlertModel> get historyAlerts => _historyAlerts;
   List<IncidentTicketModel> get incidents => _incidents;
 
-  /// Perhitungan total insiden DOWN dari sisi frontend (akumulasi seluruh tiket/riwayat)
-  int get totalDownCount {
+  int _countBySeverity(String targetSeverity) {
     if (_incidents.isNotEmpty) {
       return _incidents.where((t) {
         final s = (t.originalSeverity.isNotEmpty &&
                 t.originalSeverity.toUpperCase() != 'RECOVERED')
             ? t.originalSeverity.toUpperCase().trim()
             : t.severity.toUpperCase().trim();
-        return s == 'DOWN';
+        return s == targetSeverity;
       }).length;
     }
     final all = [..._activeAlerts, ..._historyAlerts];
     return all.where((a) {
       final s = (a.originalSeverity.isNotEmpty &&
-              a.severity.toUpperCase() != 'RECOVERED')
+              a.originalSeverity.toUpperCase() != 'RECOVERED')
           ? a.originalSeverity.toUpperCase().trim()
           : a.severity.toUpperCase().trim();
-      return s == 'DOWN';
+      return s == targetSeverity;
     }).length;
   }
 
-  /// Perhitungan total insiden CRITICAL dari sisi frontend (akumulasi seluruh tiket/riwayat)
-  int get totalCriticalCount {
-    if (_incidents.isNotEmpty) {
-      return _incidents.where((t) {
-        final s = (t.originalSeverity.isNotEmpty &&
-                t.originalSeverity.toUpperCase() != 'RECOVERED')
-            ? t.originalSeverity.toUpperCase().trim()
-            : t.severity.toUpperCase().trim();
-        return s == 'CRITICAL';
-      }).length;
-    }
-    final all = [..._activeAlerts, ..._historyAlerts];
-    return all.where((a) {
-      final s = (a.originalSeverity.isNotEmpty &&
-              a.severity.toUpperCase() != 'RECOVERED')
-          ? a.originalSeverity.toUpperCase().trim()
-          : a.severity.toUpperCase().trim();
-      return s == 'CRITICAL';
-    }).length;
-  }
+  int get totalDownCount => _countBySeverity('DOWN');
 
-  /// Perhitungan total insiden WARNING dari sisi frontend (akumulasi seluruh tiket/riwayat)
-  int get totalWarningCount {
-    if (_incidents.isNotEmpty) {
-      return _incidents.where((t) {
-        final s = (t.originalSeverity.isNotEmpty &&
-                t.originalSeverity.toUpperCase() != 'RECOVERED')
-            ? t.originalSeverity.toUpperCase().trim()
-            : t.severity.toUpperCase().trim();
-        return s == 'WARNING';
-      }).length;
-    }
-    final all = [..._activeAlerts, ..._historyAlerts];
-    return all.where((a) {
-      final s = (a.originalSeverity.isNotEmpty &&
-              a.severity.toUpperCase() != 'RECOVERED')
-          ? a.originalSeverity.toUpperCase().trim()
-          : a.severity.toUpperCase().trim();
-      return s == 'WARNING';
-    }).length;
-  }
+  int get totalCriticalCount => _countBySeverity('CRITICAL');
+
+  int get totalWarningCount => _countBySeverity('WARNING');
 
   IncidentStatsModel get incidentStats {
     final baseStats = _incidentStats;
@@ -198,8 +161,6 @@ class AlertIncidentViewModel extends ChangeNotifier {
     }
   }
 
-  /// Menandai panggilan darurat sebagai ditolak berdasarkan ID (mis. dari tombol "Tolak" CallKit),
-  /// agar EmergencyCallView tidak muncul ulang untuk alert yang sama.
   void dismissEmergencyCallById(int alertId) {
     final added = _dismissedCallAlertIds.add(alertId);
     final wasPending = _pendingEmergencyCall?.id == alertId;
@@ -312,7 +273,6 @@ class AlertIncidentViewModel extends ChangeNotifier {
       } catch (_) {}
       notifyListeners();
     } catch (_) {
-      // Abaikan error saat background polling
     } finally {
       _isPolling = false;
     }
@@ -422,15 +382,11 @@ class AlertIncidentViewModel extends ChangeNotifier {
     }
   }
 
-  // --- Fungsi Infinite Scroll / Load More ---
-
   Future<void> loadMoreActiveAlerts() async {
-    // Endpoint /alerts/active sudah mengembalikan seluruh alert aktif sekaligus.
     return;
   }
 
   Future<void> loadMoreIncidents() async {
-    // Endpoint /incidents sudah mengembalikan seluruh tiket insiden sekaligus.
     return;
   }
 

@@ -15,7 +15,6 @@ class StorageService {
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
-  // Fallback in-memory (tidak disimpan ke disk plaintext) bila secure enclave gagal diakses
   String? _inMemoryTokenFallback;
 
   Future<bool> getIsDarkMode({bool defaultValue = false}) async {
@@ -40,16 +39,10 @@ class StorageService {
     await prefs.setString(_keyBaseUrl, normalizeBaseUrl(url));
   }
 
-  /// Menormalisasi input URL secara fleksibel:
-  /// - Menerima skema http:// maupun https://
-  /// - Memprioritaskan https:// untuk domain publik tanpa port khusus
-  /// - Menerima IP address, domain/subdomain, maupun localhost (dengan atau tanpa port)
-  /// - Otomatis melengkapi suffix /api/mobile/v1 bila belum ada
   static String normalizeBaseUrl(String rawUrl) {
     String url = rawUrl.trim();
     if (url.isEmpty) return defaultBaseUrl;
 
-    // Koreksi otomatis jika pengguna memasukkan domain root sainzcloud tanpa subdomain proxview
     final lowerRaw = url.toLowerCase();
     if (lowerRaw == 'sainzcloud.my.id' ||
         lowerRaw == 'https://sainzcloud.my.id' ||
@@ -90,7 +83,6 @@ class StorageService {
     return url;
   }
 
-  /// Memvalidasi apakah format input URL server memiliki host & skema yang sah
   static bool isValidServerUrl(String rawUrl) {
     final trimmed = rawUrl.trim();
     if (trimmed.isEmpty || RegExp(r'\s').hasMatch(trimmed)) return false;
@@ -117,7 +109,6 @@ class StorageService {
     return true;
   }
 
-  /// Mengekstrak nama host dari URL server untuk validasi sertifikat SSL terbatas
   static String? extractHost(String rawUrl) {
     final uri = Uri.tryParse(normalizeBaseUrl(rawUrl));
     final host = uri?.host.trim().toLowerCase();
@@ -134,7 +125,6 @@ class StorageService {
       }
     }
 
-    // Migrasi satu arah bila ada token lama yang sempat tersimpan di SharedPreferences
     try {
       final prefs = await SharedPreferences.getInstance();
       final legacyToken = prefs.getString(_keyApiToken);
@@ -153,9 +143,7 @@ class StorageService {
     try {
       await _secureStorage.write(key: _keyApiToken, value: token);
     } catch (_) {
-      // Gunakan _inMemoryTokenFallback bila KeyStore tidak tersedia di environment test
     }
-    // Pastikan tidak ada token plaintext yang tertinggal di SharedPreferences
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.containsKey(_keyApiToken)) {

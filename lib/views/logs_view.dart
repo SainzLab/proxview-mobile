@@ -18,7 +18,6 @@ class _LogsViewState extends State<LogsView> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  // Adaptive Theme Colors
   static Color get _bgMain => AppTheme.bgMain;
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _bgSurface => AppTheme.bgSurface;
@@ -31,7 +30,6 @@ class _LogsViewState extends State<LogsView> {
   @override
   void initState() {
     super.initState();
-    // Pembaruan berkala dikelola terpusat oleh MainShellView saat tab Log aktif
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final vm = context.read<LogViewModel>();
@@ -222,7 +220,6 @@ class _LogsViewState extends State<LogsView> {
                     final statusColor =
                         isOk ? AppTheme.statusTeal : AppTheme.statusDown;
                     
-                    // Menampilkan detail jika bukan sekadar string "OK" atau "ERROR" yang kosong
                     final hasDetailText = task.status.trim().isNotEmpty &&
                         task.status.trim().toUpperCase() != 'ERROR' &&
                         task.status.trim().toUpperCase() != 'OK';

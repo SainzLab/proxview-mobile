@@ -1,5 +1,4 @@
 class Formatters {
-  /// Mengonversi string persentase seperti "18.4 %" atau angka menjadi double (0.0 - 100.0)
   static double parsePercentage(dynamic value) {
     if (value == null) return 0.0;
     if (value is num) return value.toDouble();
@@ -8,7 +7,6 @@ class Formatters {
     return double.tryParse(cleaned) ?? 0.0;
   }
 
-  /// Mengonversi latency string seperti "12 ms" menjadi double
   static double parseLatencyMs(dynamic value) {
     if (value == null) return 0.0;
     if (value is num) return value.toDouble();
@@ -17,8 +15,6 @@ class Formatters {
     return double.tryParse(cleaned) ?? 0.0;
   }
 
-  /// Format detik menjadi durasi lengkap (misal: "23j 53m 3d", "6m 57d", "19h")
-  /// Keterangan: h = hari, j = jam, m = menit, d = detik
   static String formatDurationSeconds(dynamic seconds) {
     if (seconds == null) return '0d';
     
@@ -42,7 +38,6 @@ class Formatters {
     return parts.join(' ');
   }
 
-  /// Format ISO 8601 atau Unix timestamp ke format tanggal lokal (dd/MM/yyyy HH:mm)
   static String formatDateTime(dynamic rawTime) {
     if (rawTime == null) return '-';
     
@@ -71,7 +66,6 @@ class Formatters {
     return '$day/$month/$year $hour:$min';
   }
 
-  /// Format ISO 8601 atau Unix timestamp ke format jam lokal (HH:mm:ss)
   static String formatTimeSeconds(dynamic rawTime) {
     if (rawTime == null) return '-';
     

@@ -45,11 +45,10 @@ class PdfExportResult {
 }
 
 class PdfExportService {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   const PdfExportService(this._apiService);
 
-  /// Unduh PDF Rekap Gangguan & SLA (`/api/mobile/v1/export/pdf/incidents`)
   Future<PdfExportResult> downloadIncidentsPdf({
     String period = '24h',
     String severity = 'ALL',
@@ -72,7 +71,6 @@ class PdfExportService {
     );
   }
 
-  /// Unduh PDF Ringkasan Dashboard Infrastruktur (`/api/mobile/v1/export/pdf/dashboard`)
   Future<PdfExportResult> downloadDashboardPdf({
     String timeframe = '1h',
     String period = '24h',
@@ -129,7 +127,6 @@ class PdfExportService {
         );
       }
 
-      // Fallback ke OS Share Sheet apabila perangkat belum memiliki aplikasi pembaca PDF
       if (result.type == ResultType.noAppToOpen) {
         await sharePdfFile(file, fileName: fileName);
         return PdfExportResult(

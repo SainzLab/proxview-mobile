@@ -78,8 +78,6 @@ class MainActivity : FlutterActivity() {
         if (emergencyId > 0) {
             enableLockScreenDisplay()
             if (answered) {
-                // Hentikan bunyi dering & banner statusbar saat teknisi menekan "BUKA & TANGANI",
-                // namun JANGAN tandai dismissed agar layar EmergencyCallView tetap terbuka di aplikasi.
                 CallRingtoneManager.stopCallRingtone(this, emergencyId)
             }
             pendingEmergencyAlertId = emergencyId
@@ -95,7 +93,6 @@ class MainActivity : FlutterActivity() {
 
     @SuppressLint("BatteryLife")
     private fun requestBackgroundReliabilityPermissions() {
-        // 1. Minta pengecualian penghemat baterai (Doze / OEM Freezer) agar koneksi jaringan background tidak dibekukan saat di-close
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !askedBatteryThisProcess) {
             try {
                 val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -113,7 +110,6 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // 2. Jika Battery Optimization sudah diizinkan, pastikan izin Full-Screen Intent (Android 14+) aktif untuk layar panggilan darurat
         promptFullScreenIntentIfNeeded()
     }
 
@@ -136,20 +132,15 @@ class MainActivity : FlutterActivity() {
 
     private fun openOemAutoStartSettings() {
         val oemIntents = listOf(
-            // ColorOS / Realme UI
             Intent().setComponent(android.content.ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")),
             Intent().setComponent(android.content.ComponentName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity")),
             Intent().setComponent(android.content.ComponentName("com.oplus.battery", "com.oplus.battery.AppBatteryManagerActivity")),
             Intent().setComponent(android.content.ComponentName("com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity")),
-            // Xiaomi / MIUI / HyperOS
             Intent().setComponent(android.content.ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
-            // Huawei
             Intent().setComponent(android.content.ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")),
             Intent().setComponent(android.content.ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity")),
-            // Vivo
             Intent().setComponent(android.content.ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity")),
             Intent().setComponent(android.content.ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")),
-            // Samsung
             Intent().setComponent(android.content.ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"))
         )
 
@@ -164,7 +155,6 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // Fallback 1: Pengaturan Detail Aplikasi (Info Aplikasi -> Penggunaan Baterai / Izin)
         try {
             val detailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.parse("package:$packageName")
@@ -172,7 +162,6 @@ class MainActivity : FlutterActivity() {
             }
             startActivity(detailsIntent)
         } catch (_: Throwable) {
-            // Fallback 2: Pengaturan Penghemat Baterai Sistem
             try {
                 val batteryIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

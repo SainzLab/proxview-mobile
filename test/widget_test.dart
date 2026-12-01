@@ -13,7 +13,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
 
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const ProxViewApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 

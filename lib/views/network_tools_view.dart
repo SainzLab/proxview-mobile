@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/network_tool_validator.dart';
 import '../models/network_target_model.dart';
 import '../models/network_tool_model.dart';
 import '../services/api_service.dart';
@@ -244,7 +245,6 @@ class _NetworkToolsViewState extends State<NetworkToolsView>
     final colors = AppTheme.of(context);
     final vm = context.watch<NetworkToolsViewModel>();
 
-    // Sinkronisasi tab & teks jika ada pengiriman target dari halaman lain
     final desiredTabIdx = _tools.indexOf(vm.selectedTool);
     if (_lastExternalRevision != vm.externalTargetRevision) {
       _lastExternalRevision = vm.externalTargetRevision;
@@ -533,7 +533,6 @@ class _NetworkToolsViewState extends State<NetworkToolsView>
                     hintStyle: TextStyle(
                       color: colors.textHint,
                       fontSize: 12.5,
-                      fontFamily: 'Inter',
                       fontWeight: FontWeight.normal,
                     ),
                     prefixIcon: Icon(
@@ -772,7 +771,7 @@ class _NetworkToolsViewState extends State<NetworkToolsView>
     ProxViewThemeColors colors,
     NetworkToolsViewModel vm,
     NetworkToolType tool,
-    NetworkToolResponse? result,
+    NetworkToolResponseModel? result,
     String? errorStr,
   ) {
     final bool isRunningActiveTool = vm.isRunning && vm.runningTool == tool;
@@ -796,7 +795,6 @@ class _NetworkToolsViewState extends State<NetworkToolsView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Terminal Header Bar
           Container(
             padding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -871,7 +869,6 @@ class _NetworkToolsViewState extends State<NetworkToolsView>
             ),
           ),
 
-          // Terminal Body
           ConstrainedBox(
             constraints:
                 const BoxConstraints(minHeight: 190, maxHeight: 380),
@@ -971,7 +968,7 @@ class _NetworkToolsViewState extends State<NetworkToolsView>
   Widget _buildHistoryItem(
     ProxViewThemeColors colors,
     NetworkToolsViewModel vm,
-    NetworkToolResponse item,
+    NetworkToolResponseModel item,
   ) {
     final statusColor =
         item.success ? AppTheme.statusTeal : AppTheme.statusWarning;

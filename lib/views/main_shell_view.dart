@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui'; // Tambahkan ini untuk ImageFilter
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +15,7 @@ import '../viewmodels/dashboard_viewmodel.dart';
 import '../viewmodels/log_viewmodel.dart';
 import '../viewmodels/network_viewmodel.dart';
 import '../viewmodels/proxmox_viewmodel.dart';
+import '../viewmodels/theme_viewmodel.dart';
 import 'alerts_incidents_view.dart';
 import 'emergency_call_view.dart';
 import 'resource_view.dart';
@@ -40,8 +41,10 @@ class _MainShellViewState extends State<MainShellView>
   bool? _lastIsKabid;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
   int _pollTick = 0;
+  int _activeSyncCount = 0;
   Timer? _pollingTimer;
   late AnimationController _syncController;
+  late final Animation<double> _syncTurns;
 
   static const List<String> _teknisiTitles = [
     'Dashboard',
@@ -67,11 +70,12 @@ class _MainShellViewState extends State<MainShellView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // Inisialisasi controller untuk animasi rotasi tombol reload
     _syncController = AnimationController(
-      duration: const Duration(milliseconds: 750),
+      duration: const Duration(milliseconds: 900),
       vsync: this,
     );
+    _syncTurns = Tween<double>(begin: 0.0, end: -1.0).animate(_syncController);
+    _syncController.addStatusListener(_handleSyncAnimationStatus);
 
     NotificationService().onEmergencyAlertOpened = (alertId) {
       if (!mounted) return;
@@ -79,7 +83,11 @@ class _MainShellViewState extends State<MainShellView>
       if (!isKabid) {
         final alertVm = context.read<AlertIncidentViewModel>();
         alertVm.setTargetEmergencyAlertId(alertId);
-        alertVm.pollActiveAlerts(triggerNotifications: false);
+        unawaited(
+          _runTrackedSync(
+            () => alertVm.pollActiveAlerts(triggerNotifications: false),
+          ),
+        );
       }
     };
 
@@ -88,14 +96,16 @@ class _MainShellViewState extends State<MainShellView>
       _selectPage(1);
     };
 
-    // FCM alert nyata saat aplikasi terbuka: sinkronkan segera tanpa menunggu siklus polling 12 detik
     final push = PushNotificationService();
     push.onForegroundAlert = (_) {
       if (!mounted) return;
       final isKabid = context.read<AuthViewModel>().isKepalaBidang;
-      context.read<AlertIncidentViewModel>().pollActiveAlerts(
-            triggerNotifications: !isKabid,
-          );
+      final alertVm = context.read<AlertIncidentViewModel>();
+      unawaited(
+        _runTrackedSync(
+          () => alertVm.pollActiveAlerts(triggerNotifications: !isKabid),
+        ),
+      );
     };
     push.onEmergencyCallDeclined = (alertId) {
       if (!mounted) return;
@@ -103,10 +113,9 @@ class _MainShellViewState extends State<MainShellView>
     };
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadInitialData();
+      unawaited(_loadInitialData());
       _startBackgroundPolling();
 
-      // Panggilan CallKit yang diterima sebelum shell siap (cold start dari layar kunci)
       final acceptedId = push.consumePendingAcceptedAlertId();
       if (acceptedId != null) {
         NotificationService().onEmergencyAlertOpened?.call(acceptedId);
@@ -114,36 +123,79 @@ class _MainShellViewState extends State<MainShellView>
     });
   }
 
+  void _handleSyncAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed &&
+        _activeSyncCount > 0 &&
+        mounted) {
+      _syncController.forward(from: 0.0);
+    }
+  }
+
+  void _beginSyncAnimation() {
+    if (!mounted) return;
+    _activeSyncCount++;
+    if (!_syncController.isAnimating) {
+      _syncController.forward(from: 0.0);
+    }
+  }
+
+  void _endSyncAnimation() {
+    if (_activeSyncCount > 0) {
+      _activeSyncCount--;
+    }
+  }
+
+  Future<void> _runTrackedSync(Future<void> Function() task) async {
+    _beginSyncAnimation();
+    try {
+      await task();
+    } finally {
+      _endSyncAnimation();
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycleState = state;
     if (state == AppLifecycleState.resumed && mounted) {
       final isKabid = context.read<AuthViewModel>().isKepalaBidang;
-      context.read<AlertIncidentViewModel>().pollActiveAlerts(
-        triggerNotifications: !isKabid,
+      final alertVm = context.read<AlertIncidentViewModel>();
+      unawaited(
+        _runTrackedSync(
+          () => alertVm.pollActiveAlerts(triggerNotifications: !isKabid),
+        ),
       );
     }
   }
 
-  void _loadInitialData() {
+  Future<void> _loadInitialData() async {
     if (!mounted) return;
     final alertVm = context.read<AlertIncidentViewModel>();
-    context.read<DashboardViewModel>().fetchDashboard(showLoading: true);
-    alertVm.fetchAll(showLoading: true).then((_) {
-      if (!mounted) return;
-      if (alertVm.consumeOpenAlertsTabRequest()) {
-        _selectPage(1);
-      }
+    final dashboardVm = context.read<DashboardViewModel>();
+    final proxmoxVm = context.read<ProxmoxViewModel>();
+    final networkVm = context.read<NetworkViewModel>();
+    final analyticsVm = context.read<AnalyticsViewModel>();
+
+    await _runTrackedSync(() async {
+      final alertFuture = alertVm.fetchAll(showLoading: true).then((_) {
+        if (!mounted) return;
+        if (alertVm.consumeOpenAlertsTabRequest()) {
+          _selectPage(1);
+        }
+      });
+      await Future.wait([
+        dashboardVm.fetchDashboard(showLoading: true),
+        alertFuture,
+        proxmoxVm.fetchProxmoxData(showLoading: true),
+        networkVm.fetchTargets(showLoading: true),
+        analyticsVm.fetchAnalytics(showLoading: true),
+        analyticsVm.fetchSevenDaySlaSummary(),
+      ]);
     });
-    context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: true);
-    context.read<NetworkViewModel>().fetchTargets(showLoading: true);
-    context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: true);
-    context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary();
   }
 
   void _startBackgroundPolling() {
     _pollingTimer?.cancel();
-    // Interval 12 detik (> receiveTimeout 8s) mencegah tumpukan request paralel
     _pollingTimer = Timer.periodic(const Duration(seconds: 12), (_) {
       if (!mounted || _lifecycleState != AppLifecycleState.resumed) return;
       _pollTick++;
@@ -153,55 +205,86 @@ class _MainShellViewState extends State<MainShellView>
           ? (_selectedIndex == 0 || _selectedIndex == 1)
           : (_selectedIndex == 1);
 
+      final futures = <Future<void>>[];
+
       if (refreshAlertsFull) {
-        // Satu panggilan terpadu tanpa duplikasi pollActiveAlerts + fetchAll
-        context.read<AlertIncidentViewModel>().fetchAll(
-          showLoading: false,
-          triggerNotifications: !isKabid,
+        futures.add(
+          context.read<AlertIncidentViewModel>().fetchAll(
+            showLoading: false,
+            triggerNotifications: !isKabid,
+          ),
         );
       } else {
-        context.read<AlertIncidentViewModel>().pollActiveAlerts(
-          triggerNotifications: !isKabid,
+        futures.add(
+          context.read<AlertIncidentViewModel>().pollActiveAlerts(
+            triggerNotifications: !isKabid,
+          ),
         );
       }
 
       if (isKabid) {
         switch (_selectedIndex) {
           case 0:
-            context.read<DashboardViewModel>().fetchDashboard(showLoading: false);
+            futures.add(
+              context.read<DashboardViewModel>().fetchDashboard(showLoading: false),
+            );
             if (_pollTick % 3 == 0) {
-              context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary();
+              futures.add(
+                context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary(),
+              );
             }
             break;
           case 2:
-            context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false);
-            context.read<NetworkViewModel>().fetchTargets(showLoading: false);
+            futures.add(
+              context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false),
+            );
+            futures.add(
+              context.read<NetworkViewModel>().fetchTargets(showLoading: false),
+            );
             break;
           case 3:
-            context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false);
+            futures.add(
+              context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false),
+            );
             break;
         }
       } else {
         switch (_selectedIndex) {
           case 0:
-            context.read<DashboardViewModel>().fetchDashboard(showLoading: false);
+            futures.add(
+              context.read<DashboardViewModel>().fetchDashboard(showLoading: false),
+            );
             if (_pollTick % 3 == 0) {
-              context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary();
+              futures.add(
+                context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary(),
+              );
             }
             break;
           case 2:
-            context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false);
+            futures.add(
+              context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false),
+            );
             break;
           case 3:
-            context.read<NetworkViewModel>().fetchTargets(showLoading: false);
+            futures.add(
+              context.read<NetworkViewModel>().fetchTargets(showLoading: false),
+            );
             break;
           case 5:
-            context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false);
+            futures.add(
+              context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false),
+            );
             break;
           case 6:
-            context.read<LogViewModel>().fetchLogs(showLoading: false);
+            futures.add(
+              context.read<LogViewModel>().fetchLogs(showLoading: false),
+            );
             break;
         }
+      }
+
+      if (futures.isNotEmpty) {
+        unawaited(_runTrackedSync(() => Future.wait(futures)));
       }
     });
   }
@@ -212,63 +295,97 @@ class _MainShellViewState extends State<MainShellView>
       _selectedIndex = index;
       _visitedTabs.add(index);
     });
+
+    final futures = <Future<void>>[];
+
     if (isKabid) {
       switch (index) {
         case 0:
-          context.read<DashboardViewModel>().fetchDashboard(showLoading: false);
-          context.read<AlertIncidentViewModel>().fetchAll(showLoading: false);
-          context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary();
+          futures.add(
+            context.read<DashboardViewModel>().fetchDashboard(showLoading: false),
+          );
+          futures.add(
+            context.read<AlertIncidentViewModel>().fetchAll(showLoading: false),
+          );
+          futures.add(
+            context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary(),
+          );
           break;
         case 1:
-          context.read<AlertIncidentViewModel>().fetchAll(showLoading: false);
+          futures.add(
+            context.read<AlertIncidentViewModel>().fetchAll(showLoading: false),
+          );
           break;
         case 2:
-          context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false);
-          context.read<NetworkViewModel>().fetchTargets(showLoading: false);
+          futures.add(
+            context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false),
+          );
+          futures.add(
+            context.read<NetworkViewModel>().fetchTargets(showLoading: false),
+          );
           break;
         case 3:
-          context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false);
+          futures.add(
+            context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false),
+          );
           break;
+      }
+      if (futures.isNotEmpty) {
+        unawaited(_runTrackedSync(() => Future.wait(futures)));
       }
       return;
     }
 
     switch (index) {
       case 0:
-        context.read<DashboardViewModel>().fetchDashboard(showLoading: false);
-        context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary();
+        futures.add(
+          context.read<DashboardViewModel>().fetchDashboard(showLoading: false),
+        );
+        futures.add(
+          context.read<AnalyticsViewModel>().fetchSevenDaySlaSummary(),
+        );
         break;
       case 1:
-        context.read<AlertIncidentViewModel>().fetchAll(showLoading: false);
+        futures.add(
+          context.read<AlertIncidentViewModel>().fetchAll(showLoading: false),
+        );
         break;
       case 2:
-        context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false);
+        futures.add(
+          context.read<ProxmoxViewModel>().fetchProxmoxData(showLoading: false),
+        );
         break;
       case 3:
-        context.read<NetworkViewModel>().fetchTargets(showLoading: false);
+        futures.add(
+          context.read<NetworkViewModel>().fetchTargets(showLoading: false),
+        );
         break;
       case 4:
         final netVm = context.read<NetworkViewModel>();
         if (netVm.allTargets.isEmpty) {
-          netVm.fetchTargets(showLoading: false);
+          futures.add(netVm.fetchTargets(showLoading: false));
         }
         break;
       case 5:
-        context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false);
+        futures.add(
+          context.read<AnalyticsViewModel>().fetchAnalytics(showLoading: false),
+        );
         break;
       case 6:
         final logVm = context.read<LogViewModel>();
         final hasExistingLogs = logVm.taskLogs.isNotEmpty ||
             logVm.clusterLogs.isNotEmpty ||
             logVm.systemLogs.isNotEmpty;
-        logVm.fetchLogs(showLoading: !hasExistingLogs);
+        futures.add(logVm.fetchLogs(showLoading: !hasExistingLogs));
         break;
+    }
+
+    if (futures.isNotEmpty) {
+      unawaited(_runTrackedSync(() => Future.wait(futures)));
     }
   }
 
   void _refreshCurrentPage() {
-    // Jalankan animasi putar dari 0 hingga 1 (360 derajat)
-    _syncController.forward(from: 0.0);
     _selectPage(_selectedIndex);
   }
 
@@ -280,6 +397,7 @@ class _MainShellViewState extends State<MainShellView>
     PushNotificationService().onEmergencyCallDeclined = null;
     WidgetsBinding.instance.removeObserver(this);
     _pollingTimer?.cancel();
+    _syncController.removeStatusListener(_handleSyncAnimationStatus);
     _syncController.dispose();
     super.dispose();
   }
@@ -316,7 +434,6 @@ class _MainShellViewState extends State<MainShellView>
       (vm) => vm.activeAlertCount,
     );
 
-    // Jika ada Emergency Call aktif ("action_type" == "Call") untuk Teknisi, tampilkan layar alarm penuh
     if (!isKabid && pendingCall != null) {
       return EmergencyCallView(alert: pendingCall);
     }
@@ -376,11 +493,9 @@ class _MainShellViewState extends State<MainShellView>
           if (safeIndex != settingsIndex && safeIndex != toolsIndex)
             IconButton(
               onPressed: _refreshCurrentPage,
+              tooltip: 'Sinkronisasi Data',
               icon: RotationTransition(
-                turns: Tween(begin: 0.0, end: 1.0).animate(CurvedAnimation(
-                  parent: _syncController,
-                  curve: Curves.easeInOut,
-                )),
+                turns: _syncTurns,
                 child: Icon(Icons.sync_rounded, color: colors.textSecondary),
               ),
             ),
@@ -470,7 +585,6 @@ class _MainShellViewState extends State<MainShellView>
       surfaceTintColor: Colors.transparent,
       child: Column(
         children: [
-          // Drawer Header with very subtle light gradient
           Container(
             width: double.infinity,
             padding: const EdgeInsets.only(top: 48, bottom: 24, left: 24, right: 24),
@@ -488,12 +602,10 @@ class _MainShellViewState extends State<MainShellView>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Trik UI: Drop Shadow Logo agar teks putih terbaca di light mode
                 RepaintBoundary(
                   child: Stack(
                     alignment: Alignment.centerLeft,
                     children: [
-                      // Layer 1: Shadow (Glow Gelap)
                       Transform.translate(
                         offset: const Offset(0, 1.5),
                         child: ImageFiltered(
@@ -507,7 +619,6 @@ class _MainShellViewState extends State<MainShellView>
                           ),
                         ),
                       ),
-                      // Layer 2: Original Logo
                       Image.asset(
                         'assets/diskominfosubang.png',
                         height: 56,
@@ -531,7 +642,6 @@ class _MainShellViewState extends State<MainShellView>
             ),
           ),
           
-          // Drawer Menu Items
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -638,7 +748,6 @@ class _MainShellViewState extends State<MainShellView>
             ),
           ),
 
-          // Drawer Footer (User Info)
           if (user != null)
             SafeArea(
               top: false,
@@ -759,7 +868,7 @@ class _MainShellViewState extends State<MainShellView>
               )
             : null,
         onTap: () {
-          Navigator.pop(context); // Tutup drawer
+          Navigator.pop(context);
           if (!isSelected) {
             _selectPage(index);
           }

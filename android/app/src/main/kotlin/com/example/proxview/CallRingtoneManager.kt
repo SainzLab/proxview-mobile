@@ -57,7 +57,6 @@ object CallRingtoneManager {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Bersihkan channel versi lama agar pengaturan baru (suara & heads-up) diterapkan bersih
         try {
             nm.deleteNotificationChannel("proxview_emergency_call_v1")
             nm.deleteNotificationChannel("proxview_emergency_call_v2")
@@ -69,7 +68,6 @@ object CallRingtoneManager {
         } catch (_: Throwable) {
         }
 
-        // 1. Channel Panggilan Darurat (Incoming Call seperti Telepon/WhatsApp)
         val callChannel = NotificationChannel(
             CALL_CHANNEL_ID,
             "Panggilan Darurat Insiden",
@@ -91,7 +89,6 @@ object CallRingtoneManager {
             setSound(ringtoneUri, audioAttr)
         }
 
-        // 2. Channel Notifikasi Gangguan Biasa (Pesan)
         val alertChannel = NotificationChannel(
             ALERT_CHANNEL_ID,
             "Notifikasi Gangguan & Insiden",
@@ -112,7 +109,6 @@ object CallRingtoneManager {
             }
         }
 
-        // 3. Channel Status Background Monitoring Service
         val fgChannel = NotificationChannel(
             FG_CHANNEL_ID,
             "Layanan Pemantauan Latar Belakang",
@@ -160,7 +156,6 @@ object CallRingtoneManager {
         stopRingtoneAndVibrationOnly()
         currentRingingAlertId = alertId
 
-        // Bangunkan layar perangkat jika sedang mati/terkunci
         wakeUpScreen(context, 20_000L)
 
         val appCtx = context.applicationContext
@@ -168,7 +163,6 @@ object CallRingtoneManager {
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
-        // Putar nada dering telepon secara looping (dengan fallback Ringtone sistem jika URI OEM terkunci)
         var startedMedia = false
         if (uri != null) {
             try {
@@ -210,7 +204,6 @@ object CallRingtoneManager {
             }
         }
 
-        // Getarkan perangkat secara berulang seperti panggilan telepon masuk
         try {
             val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val vm = appCtx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
@@ -303,8 +296,6 @@ object CallRingtoneManager {
             openIntent
         )
 
-        // Tombol "BUKA & TANGANI" langsung menuju MainActivity (bukan BroadcastReceiver)
-        // agar tidak diblokir aturan Notification Trampoline Android 12-15!
         val answerIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
@@ -432,12 +423,10 @@ object CallRingtoneManager {
             }
         }
 
-        // Jika perangkat mengizinkan overlay/background activity start, langsung angkat layar panggilan
         if (launchActivityIfBackground && !MainActivity.isAppInForeground) {
             try {
                 context.startActivity(openIntent)
             } catch (_: Throwable) {
-                // Pada Android 10-15 tanpa SYSTEM_ALERT_WINDOW, peluncuran ditangani oleh setFullScreenIntent di atas
             }
         }
     }

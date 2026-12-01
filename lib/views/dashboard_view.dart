@@ -25,7 +25,6 @@ class DashboardView extends StatelessWidget {
     this.onOpenAnalyticsTab,
   });
 
-  // Adaptive theme colors
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _bgSurface => AppTheme.bgSurface;
   static Color get _borderSubtle => AppTheme.borderColor;
@@ -964,7 +963,7 @@ class DashboardView extends StatelessWidget {
               ModernProgressBar(
                 label: 'Rata-rata Utilisasi CPU Cluster',
                 percentage: pve.avgCpu,
-                color: Colors.blue, // Explicitly blue for visibility in light theme
+                color: Colors.blue,
               ),
               const SizedBox(height: 14),
               ModernProgressBar(
@@ -1008,7 +1007,7 @@ class DashboardView extends StatelessWidget {
   Widget _buildProxmoxOverviewCard(
     BuildContext context,
     DashboardViewModel vm,
-    DashboardProxmoxSummary pve,
+    DashboardProxmoxSummaryModel pve,
   ) {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1338,7 +1337,7 @@ class DashboardView extends StatelessWidget {
   Widget _buildProtocolCard({
     required String title,
     required IconData icon,
-    required DashboardProtocolSummary data,
+    required DashboardProtocolSummaryModel data,
   }) {
     final hasDown = data.down > 0;
     final statusColor = hasDown ? AppTheme.statusDown : AppTheme.statusTeal;
@@ -1421,10 +1420,10 @@ class DashboardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: _bgCard,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _borderSubtle), // FIXED: Menggunakan _borderSubtle agar selaras dan bukan warna hijau/teal
+        border: Border.all(color: _borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03), // FIXED: Menggunakan warna shadow netral
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1452,7 +1451,7 @@ class DashboardView extends StatelessWidget {
                 ],
               ),
               StatusBadge(
-                label: '${inc.severity.toUpperCase()} • ${inc.statusLabel.toUpperCase()}', // FIXED: Format string 1 baris
+                label: '${inc.severity.toUpperCase()} • ${inc.statusLabel.toUpperCase()}',
                 color: color,
                 showDot: false,
               ),

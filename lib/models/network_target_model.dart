@@ -2,12 +2,12 @@ class NetworkTargetModel {
   final int id;
   final String name;
   final String description;
-  final String protocol; // "ICMP PING" | "TCP SOCKET"
+  final String protocol;
   final String ipAddress;
   final int? port;
   final int checkInterval;
   final int maxRetries;
-  final String status; // "UP" | "DOWN"
+  final String status;
   final String lastLatency;
   final bool isActive;
   final bool isAlertEnabled;

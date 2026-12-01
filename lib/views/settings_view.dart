@@ -6,6 +6,7 @@ import '../core/utils/formatters.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import '../viewmodels/theme_viewmodel.dart';
 import 'common_widgets.dart';
 
 class SettingsView extends StatefulWidget {
@@ -20,7 +21,6 @@ class _SettingsViewState extends State<SettingsView> {
   Map<String, dynamic>? _bgDiagnostics;
   bool _isLoadingDiagnostics = false;
 
-  // Adaptive Theme Colors
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _borderSubtle => AppTheme.borderColor;
   static Color get _textMain => AppTheme.textMain;

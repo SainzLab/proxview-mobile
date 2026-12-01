@@ -5,7 +5,7 @@ class AlertModel {
   final String targetName;
   final String severity;
   final String originalSeverity;
-  final String actionType; // "Pesan" | "Call"
+  final String actionType;
   final String message;
   final bool isResolved;
   final String createdAt;
@@ -61,7 +61,7 @@ class AlertModel {
 }
 
 class IncidentTicketModel {
-  final String ticketCode; // e.g. "#INC-2026-0076"
+  final String ticketCode;
   final int dbId;
   final String time;
   final String? resolvedAt;

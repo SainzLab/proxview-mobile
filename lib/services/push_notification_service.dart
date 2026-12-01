@@ -11,20 +11,9 @@ import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 
 import 'notification_service.dart';
 
-/// Payload data-only FCM yang dikirim oleh backend
-/// (`monitoringDaemon.js#triggerAlert` dan `authController.js#simulateFCM`).
-///
-/// Contoh:
-/// ```json
-/// { "alert_id": "42" | "TEST-000", "target_name": "...", "severity": "DOWN",
-///   "action_type": "Call" | "Pesan", "message": "...",
-///   "click_action": "FLUTTER_NOTIFICATION_CLICK" }
-/// ```
 class AlertPushPayload {
-  /// Nilai mentah `alert_id` (bisa numerik atau string simulasi seperti `TEST-000`).
   final String rawAlertId;
 
-  /// ID tiket `active_alerts` di database. `null` bila payload adalah simulasi.
   final int? alertId;
   final String targetName;
   final String severity;
@@ -57,19 +46,15 @@ class AlertPushPayload {
     );
   }
 
-  /// Payload dianggap milik ProxView bila minimal memiliki `alert_id` atau `action_type`.
   static bool isProxViewPayload(Map<String, dynamic> data) =>
       data.containsKey('alert_id') || data.containsKey('action_type');
 
   bool get isCall => actionType.toLowerCase() == 'call';
 
-  /// `true` untuk payload uji coba dari Web Admin (alert_id non-numerik, mis. `TEST-000`).
   bool get isSimulation => alertId == null;
 
-  /// ID notifikasi lokal harus `int` 32-bit; ID simulasi di-hash agar tidak melempar FormatException.
   int get notificationId => alertId ?? (rawAlertId.hashCode & 0x7fffffff);
 
-  /// ID unik panggilan CallKit.
   String get callId => rawAlertId.isNotEmpty
       ? 'proxview-$rawAlertId'
       : 'proxview-${DateTime.now().millisecondsSinceEpoch}';
@@ -83,8 +68,6 @@ class AlertPushPayload {
       };
 }
 
-/// Entry point FCM saat aplikasi berada di background / terminated.
-/// Wajib top-level function + `vm:entry-point` agar tidak di-tree-shake.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -93,7 +76,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await PushNotificationService.presentPayload(payload);
 }
 
-/// Mengelola siklus hidup FCM token, listener foreground FCM, dan event CallKit.
 class PushNotificationService {
   static final PushNotificationService _instance =
       PushNotificationService._internal();
@@ -107,24 +89,10 @@ class PushNotificationService {
   bool _listening = false;
   int? _pendingAcceptedAlertId;
 
-  /// Dipanggil saat FCM alert nyata (bukan simulasi) diterima di foreground.
-  /// Diisi oleh MainShellView untuk memicu sinkronisasi AlertIncidentViewModel.
   ValueChanged<AlertPushPayload>? onForegroundAlert;
 
-  /// Dipanggil saat teknisi menolak panggilan CallKit untuk alert nyata.
   ValueChanged<int>? onEmergencyCallDeclined;
 
-  // ===========================================================================
-  // FCM TOKEN
-  // ===========================================================================
-
-  /// Mengambil FCM registration token dengan batas waktu agar tombol login tidak hang
-  /// di perangkat tanpa Google Play Services / jaringan yang memblokir FCM.
-  ///
-  /// Catatan: `getToken()` ditandai deprecated di firebase_messaging 17 dengan pengganti
-  /// `register()/onRegistered`. API pengganti mengembalikan Firebase Installation ID (FID),
-  /// BUKAN registration token yang diharapkan `sendEachForMulticast()` di backend,
-  /// sehingga migrasi harus dilakukan bersamaan dengan perubahan backend.
   Future<String?> fetchToken() async {
     if (kIsWeb) return null;
     try {
@@ -140,9 +108,6 @@ class PushNotificationService {
     }
   }
 
-  /// Mencabut token di sisi Firebase saat logout / sesi dicabut sehingga perangkat
-  /// berhenti menerima panggilan darurat meski backend masih menyimpan token lama.
-  /// Login berikutnya akan menghasilkan token baru yang dikirim ulang ke backend.
   Future<void> revokeToken() async {
     if (kIsWeb) return;
     try {
@@ -156,11 +121,6 @@ class PushNotificationService {
     } catch (_) {}
   }
 
-  // ===========================================================================
-  // LISTENER (MAIN ISOLATE)
-  // ===========================================================================
-
-  /// Memasang listener FCM foreground dan event CallKit. Aman dipanggil berulang kali.
   Future<void> startListening() async {
     if (_listening || kIsWeb) return;
     _listening = true;
@@ -182,7 +142,6 @@ class PushNotificationService {
     _listening = false;
   }
 
-  /// ID alert yang diterima lewat CallKit sebelum MainShellView siap (cold start).
   int? consumePendingAcceptedAlertId() {
     final id = _pendingAcceptedAlertId;
     _pendingAcceptedAlertId = null;
@@ -193,8 +152,6 @@ class PushNotificationService {
     if (!AlertPushPayload.isProxViewPayload(message.data)) return;
     final payload = AlertPushPayload.fromData(message.data);
 
-    // Alert nyata + shell aktif: serahkan ke alur in-app (EmergencyCallView + ringtone native)
-    // agar tidak terjadi dering ganda antara CallKit dan EmergencyCallView.
     final handler = onForegroundAlert;
     if (!payload.isSimulation && handler != null) {
       handler(payload);
@@ -225,7 +182,6 @@ class PushNotificationService {
       return;
     }
 
-    // Hentikan ringtone native dari MonitoringForegroundService bila ikut berdering.
     unawaited(NotificationService().stopEmergencyCall(alertId));
 
     final openHandler = NotificationService().onEmergencyAlertOpened;
@@ -243,8 +199,6 @@ class PushNotificationService {
     onEmergencyCallDeclined?.call(alertId);
   }
 
-  /// Saat aplikasi diluncurkan dari tombol "Tangani" CallKit, event accept bisa terjadi
-  /// sebelum listener terpasang. Periksa panggilan aktif yang sudah diterima.
   Future<void> _recoverAcceptedCallOnColdStart() async {
     try {
       final calls = await FlutterCallkitIncoming.activeCalls();
@@ -262,10 +216,6 @@ class PushNotificationService {
     final raw = params.extra?['alert_id']?.toString();
     return raw == null ? null : int.tryParse(raw);
   }
-
-  // ===========================================================================
-  // PRESENTASI (DIPAKAI MAIN ISOLATE & BACKGROUND ISOLATE)
-  // ===========================================================================
 
   static Future<void> presentPayload(AlertPushPayload payload) async {
     if (payload.isCall) {
@@ -325,7 +275,6 @@ class PushNotificationService {
       await FlutterCallkitIncoming.showCallkitIncoming(params);
     } catch (e) {
       debugPrint('[CALLKIT] Gagal menampilkan panggilan: $e');
-      // Fallback: tetap beri tahu teknisi melalui notifikasi terpadu.
       await NotificationService().showDataNotification(
         id: payload.notificationId,
         title: NotificationService.formatNotificationTitle(

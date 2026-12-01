@@ -51,7 +51,6 @@ class UserModel {
     };
   }
 
-  /// Serialisasi profil pengguna tanpa menyertakan kredensial sensitif (api_token)
   Map<String, dynamic> toSafeCacheJson() {
     return {
       'id': id,

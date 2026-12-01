@@ -250,7 +250,6 @@ class MonitoringForegroundService : Service() {
                 }
             }
 
-            // Fallback fail-safe backup token jika KeyStore hardware sedang tertidur/terkunci oleh OS OEM
             val backup = prefs.getString(KEY_BACKUP_TOKEN_ENC, null)
             if (!backup.isNullOrBlank()) {
                 val decBackup = deobfuscateBackup(backup, context)?.trim()
@@ -260,7 +259,6 @@ class MonitoringForegroundService : Service() {
                 }
             }
 
-            // Migrasi otomatis bila masih ada token lama yang belum terenkripsi
             val legacy = prefs.getString(LEGACY_KEY_API_TOKEN, null)?.trim()
             if (!legacy.isNullOrEmpty()) {
                 cachedPlainToken = legacy
@@ -402,7 +400,6 @@ class MonitoringForegroundService : Service() {
                     jsonObj.put(k, v)
                     k.toIntOrNull()?.let { activeIntIds.add(it) }
                 }
-                // Pertahankan ID dismissed hanya untuk alert yang masih aktif agar tidak menumpuk selamanya
                 mergedDismissed.retainAll(activeIntIds)
                 editor.putString(KEY_KNOWN_ALERTS, jsonObj.toString())
             }
@@ -428,7 +425,6 @@ class MonitoringForegroundService : Service() {
             ).apply { setReferenceCounted(false) }
 
             try {
-                // WakeLock sementara selama request berlangsung agar CPU tidak tidur di tengah koneksi
                 tempWakeLock.acquire(25_000L)
 
                 val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -537,7 +533,6 @@ class MonitoringForegroundService : Service() {
                             !severity.equals("RECOVERED", ignoreCase = true) &&
                             !dismissedSet.contains(id)
 
-                    // Jika alert ini sebelumnya sedang berdering namun sekarang sudah ditangani / RECOVERED
                     if (!isUnhandledCall && CallRingtoneManager.isRingingFor(id)) {
                         CallRingtoneManager.stopCallRingtone(appCtx, id)
                     }
@@ -568,12 +563,10 @@ class MonitoringForegroundService : Service() {
                     }
                 }
 
-                // Jika semua panggilan darurat sudah RECOVERED atau sudah ditangani teknisi lain, hentikan dering
                 if (!activeCallStillPresent && CallRingtoneManager.isCurrentlyRinging()) {
                     CallRingtoneManager.stopCallRingtone(appCtx, null)
                 }
 
-                // Bersihkan ID alert yang sudah selesai dari knownObj dan dismissedSet
                 val keysToRemove = mutableListOf<String>()
                 val keysIter = knownObj.keys()
                 while (keysIter.hasNext()) {
@@ -630,7 +623,6 @@ class MonitoringForegroundService : Service() {
             val res = executeGet(primaryUrl, token)
             if (res.httpCode == 200 && !res.body.isNullOrBlank()) return res
 
-            // Fallback otomatis localhost <-> 10.0.2.2 pada emulator Android
             val altBase = when {
                 cleanBase.contains("://localhost") -> cleanBase.replaceFirst("://localhost", "://10.0.2.2")
                 cleanBase.contains("://127.0.0.1") -> cleanBase.replaceFirst("://127.0.0.1", "://10.0.2.2")
@@ -646,7 +638,6 @@ class MonitoringForegroundService : Service() {
 
         private fun executeGet(urlStr: String, token: String): HttpFetchResult {
             return try {
-                // Gunakan TLS bawaan sistem terlebih dahulu (optimal untuk Cloudflare / Let's Encrypt / TLS 1.3 + SNI)
                 performHttpGet(urlStr, token, trustSelfSignedForTarget = false)
             } catch (sslEx: SSLException) {
                 Log.w(TAG, "Standard TLS failed for $urlStr (${sslEx.message}), retrying with target self-signed trust")
@@ -799,8 +790,6 @@ class MonitoringForegroundService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Saat user melakukan swipe-close aplikasi dari Recent Apps:
-        // Pastikan status foreground di-reset ke false & jadwalkan alarm pemulihan cepat
         MainActivity.isAppInForeground = false
         if (isMonitoringEnabled(this)) {
             scheduleWatchdogAlarm(this, delayMs = 2_500L)
@@ -885,7 +874,6 @@ class MonitoringForegroundService : Service() {
                         pollOnce(applicationContext)
                     }
                 } catch (_: Throwable) {
-                    // Tangkap semua Throwable agar ScheduledExecutorService tidak pernah berhenti diam-diam
                 }
             },
             2L,

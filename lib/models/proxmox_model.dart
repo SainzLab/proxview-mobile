@@ -97,7 +97,7 @@ class ProxmoxGuestModel {
   final int vmid;
   final String name;
   final String node;
-  final String type; // 'qemu' or 'lxc'
+  final String type;
   final String status;
   final String cpuUsage;
   final int cpuCores;
@@ -190,19 +190,19 @@ class ProxmoxStorageModel {
   }
 }
 
-class ProxmoxResourcesBundle {
+class ProxmoxResourcesBundleModel {
   final List<ProxmoxGuestModel> vms;
   final List<ProxmoxGuestModel> lxcs;
   final List<ProxmoxStorageModel> storages;
 
-  const ProxmoxResourcesBundle({
+  const ProxmoxResourcesBundleModel({
     required this.vms,
     required this.lxcs,
     required this.storages,
   });
 
-  factory ProxmoxResourcesBundle.fromJson(Map<String, dynamic> json) {
-    return ProxmoxResourcesBundle(
+  factory ProxmoxResourcesBundleModel.fromJson(Map<String, dynamic> json) {
+    return ProxmoxResourcesBundleModel(
       vms: (json['vms'] as List?)
               ?.map((e) => ProxmoxGuestModel.fromJson(
                     e as Map<String, dynamic>,

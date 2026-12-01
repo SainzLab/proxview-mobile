@@ -4,12 +4,12 @@ import '../models/proxmox_model.dart';
 import '../services/api_service.dart';
 
 class ProxmoxViewModel extends ChangeNotifier {
-  final ProxViewApiService _apiService;
+  final ApiService _apiService;
 
   List<ProxmoxServerModel> _servers = [];
   ProxmoxServerModel? _selectedServer;
   List<ProxmoxNodeStatusModel> _nodeStatuses = [];
-  ProxmoxResourcesBundle _resources = const ProxmoxResourcesBundle(
+  ProxmoxResourcesBundleModel _resources = const ProxmoxResourcesBundleModel(
     vms: [],
     lxcs: [],
     storages: [],
@@ -28,7 +28,7 @@ class ProxmoxViewModel extends ChangeNotifier {
   List<ProxmoxServerModel> get servers => _servers;
   ProxmoxServerModel? get selectedServer => _selectedServer;
   List<ProxmoxNodeStatusModel> get nodeStatuses => _nodeStatuses;
-  ProxmoxResourcesBundle get resources => _resources;
+  ProxmoxResourcesBundleModel get resources => _resources;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
@@ -111,14 +111,13 @@ class ProxmoxViewModel extends ChangeNotifier {
       );
       if (serversToken.isCancelled) return;
 
-      // Urutkan daftar server secara deterministik berdasarkan id
       _servers = List<ProxmoxServerModel>.from(rawServers)
         ..sort((a, b) => a.id.compareTo(b.id));
 
       if (_servers.isEmpty) {
         _selectedServer = null;
         _nodeStatuses = [];
-        _resources = const ProxmoxResourcesBundle(vms: [], lxcs: [], storages: []);
+        _resources = const ProxmoxResourcesBundleModel(vms: [], lxcs: [], storages: []);
       } else {
         if (_selectedServer == null ||
             !_servers.any((s) => s.id == _selectedServer!.id)) {
@@ -180,21 +179,17 @@ class ProxmoxViewModel extends ChangeNotifier {
     if (detailToken.isCancelled || _selectedServer?.id != serverId) return;
 
     final rawNodes = results[0] as List<ProxmoxNodeStatusModel>;
-    final rawResources = results[1] as ProxmoxResourcesBundle;
+    final rawResources = results[1] as ProxmoxResourcesBundleModel;
 
-    // 1. Urutkan Nodes secara fix berdasarkan nodeName alfabetis
     _nodeStatuses = List<ProxmoxNodeStatusModel>.from(rawNodes)
       ..sort((a, b) => a.nodeName.toLowerCase().compareTo(b.nodeName.toLowerCase()));
 
-    // 2. Urutkan VMs secara fix berdasarkan VMID numerik (100, 101, 102...)
     final sortedVms = List<ProxmoxGuestModel>.from(rawResources.vms)
       ..sort((a, b) => a.vmid.compareTo(b.vmid));
 
-    // 3. Urutkan LXCs secara fix berdasarkan VMID numerik (200, 201...)
     final sortedLxcs = List<ProxmoxGuestModel>.from(rawResources.lxcs)
       ..sort((a, b) => a.vmid.compareTo(b.vmid));
 
-    // 4. Urutkan Storages secara fix berdasarkan nama storage, lalu nama node
     final sortedStorages = List<ProxmoxStorageModel>.from(rawResources.storages)
       ..sort((a, b) {
         final cmp = a.storage.toLowerCase().compareTo(b.storage.toLowerCase());
@@ -202,7 +197,7 @@ class ProxmoxViewModel extends ChangeNotifier {
         return a.node.toLowerCase().compareTo(b.node.toLowerCase());
       });
 
-    _resources = ProxmoxResourcesBundle(
+    _resources = ProxmoxResourcesBundleModel(
       vms: sortedVms,
       lxcs: sortedLxcs,
       storages: sortedStorages,

@@ -1,31 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../services/storage_service.dart';
-
-class ThemeViewModel extends ChangeNotifier {
-  final StorageService _storageService;
-  bool _isDarkMode = false;
-
-  ThemeViewModel(this._storageService);
-
-  bool get isDarkMode => _isDarkMode;
-  ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
-
-  Future<void> loadTheme() async {
-    _isDarkMode = await _storageService.getIsDarkMode(defaultValue: false);
-    AppTheme.isDark = _isDarkMode;
-    notifyListeners();
-  }
-
-  Future<void> setDarkMode(bool value) async {
-    if (_isDarkMode == value) return;
-    _isDarkMode = value;
-    AppTheme.isDark = value;
-    notifyListeners();
-    await _storageService.setIsDarkMode(value);
-  }
-
-  Future<void> toggleTheme() => setDarkMode(!_isDarkMode);
-}
 
 @immutable
 class ProxViewThemeColors extends ThemeExtension<ProxViewThemeColors> {
@@ -138,7 +111,6 @@ class ProxViewThemeColors extends ThemeExtension<ProxViewThemeColors> {
 class AppTheme {
   static bool isDark = false;
 
-  /// Mengambil palet warna secara reaktif melalui `InheritedTheme` (tanpa bergantung state statis).
   static ProxViewThemeColors of(BuildContext context) {
     final theme = Theme.of(context);
     return theme.extension<ProxViewThemeColors>() ??
@@ -147,31 +119,28 @@ class AppTheme {
             : ProxViewThemeColors.light);
   }
 
-  // Core Surface & Background Palette (Dark Mode)
-  static const Color background = Color(0xFF0B0F19); // Deep Slate Midnight
-  static const Color cardBackground = Color(0xFF111827); // Slate 900
-  static const Color surfaceBackground = Color(0xFF1E293B); // Slate 800
+  static const Color background = Color(0xFF0B0F19);
+  static const Color cardBackground = Color(0xFF111827);
+  static const Color surfaceBackground = Color(0xFF1E293B);
   static const Color elevatedBackground = Color(0xFF26334D);
-  static const Color borderSubtle = Color(0xFF26334D); // Subtle Dark Border
-  static const Color borderHighlight = Color(0xFF334155); // Slate 700
-  static const Color darkInputFocusBorder = Color(0xFF475569); // Slate 600 (Soft Gray Focus)
-  static const Color darkTextMain = Color(0xFFF8FAFC); // Slate 50
-  static const Color darkTextSecondary = Color(0xFFCBD5E1); // Slate 300
-  static const Color darkTextMuted = Color(0xFF94A3B8); // Slate 400
-  static const Color darkTextHint = Color(0xFF64748B); // Slate 500
+  static const Color borderSubtle = Color(0xFF26334D);
+  static const Color borderHighlight = Color(0xFF334155);
+  static const Color darkInputFocusBorder = Color(0xFF475569);
+  static const Color darkTextMain = Color(0xFFF8FAFC);
+  static const Color darkTextSecondary = Color(0xFFCBD5E1);
+  static const Color darkTextMuted = Color(0xFF94A3B8);
+  static const Color darkTextHint = Color(0xFF64748B);
 
-  // Light Theme Specific Colors
-  static const Color lightBg = Color(0xFFF8F9FA); // slate-50
+  static const Color lightBg = Color(0xFFF8F9FA);
   static const Color lightCard = Colors.white;
-  static const Color lightSurface = Color(0xFFF1F5F9); // slate-100
-  static const Color lightBorder = Color(0xFFE2E8F0); // slate-200
-  static const Color lightInputFocusBorder = Color(0xFFCBD5E1); // slate-300 (Soft Gray Focus)
-  static const Color lightText = Color(0xFF0F172A); // slate-900
-  static const Color lightTextSecondary = Color(0xFF475569); // slate-600
-  static const Color lightTextMuted = Color(0xFF64748B); // slate-500
-  static const Color lightTextHint = Color(0xFF94A3B8); // slate-400
+  static const Color lightSurface = Color(0xFFF1F5F9);
+  static const Color lightBorder = Color(0xFFE2E8F0);
+  static const Color lightInputFocusBorder = Color(0xFFCBD5E1);
+  static const Color lightText = Color(0xFF0F172A);
+  static const Color lightTextSecondary = Color(0xFF475569);
+  static const Color lightTextMuted = Color(0xFF64748B);
+  static const Color lightTextHint = Color(0xFF94A3B8);
 
-  // Adaptive Getters (Otomatis menyesuaikan Mode Terang / Mode Gelap)
   static Color get bgMain => isDark ? background : lightBg;
   static Color get bgCard => isDark ? cardBackground : lightCard;
   static Color get bgSurface => isDark ? surfaceBackground : lightSurface;
@@ -186,23 +155,18 @@ class AppTheme {
       ? Colors.white.withValues(alpha: 0.07)
       : Colors.black.withValues(alpha: 0.05);
 
-  // Unified Status & Severity Colors (Dipertahankan agar logic berjalan mulus)
-  static const Color statusTeal = Color(0xFF10B981); // Emerald (menyesuaikan web)
-  static const Color statusWarning = Color(0xFFFBBF24); // Amber
-  static const Color statusCritical = Color(0xFFFB923C); // Orange
-  static const Color statusDown = Color(0xFFF43F5E); // Rose Red
-  static const Color statusRecovered = Color(0xFF38BDF8); // Sky / Cyan Info
+  static const Color statusTeal = Color(0xFF10B981);
+  static const Color statusWarning = Color(0xFFFBBF24);
+  static const Color statusCritical = Color(0xFFFB923C);
+  static const Color statusDown = Color(0xFFF43F5E);
+  static const Color statusRecovered = Color(0xFF38BDF8);
 
-  // ==========================================
-  // TEMA TERANG (LIGHT THEME)
-  // ==========================================
   static ThemeData get lightTheme {
     return ThemeData(
       brightness: Brightness.light,
       scaffoldBackgroundColor: lightBg,
       primaryColor: statusTeal,
       cardColor: lightCard,
-      fontFamily: 'Inter',
       colorScheme: const ColorScheme.light(
         primary: statusTeal,
         secondary: statusTeal,
@@ -216,8 +180,7 @@ class AppTheme {
         toolbarHeight: 64,
         iconTheme: IconThemeData(color: lightText),
         titleTextStyle: TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w900,
           letterSpacing: -0.5,
           fontSize: 19,
           color: lightText,
@@ -239,8 +202,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: lightCard,
         contentTextStyle: const TextStyle(
-          fontFamily: 'Inter',
-          color: lightText,
+              color: lightText,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
@@ -291,16 +253,12 @@ class AppTheme {
     );
   }
 
-  // ==========================================
-  // TEMA GELAP (DARK THEME)
-  // ==========================================
   static ThemeData get darkTheme {
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: background,
       primaryColor: statusTeal,
       cardColor: cardBackground,
-      fontFamily: 'Inter',
       colorScheme: const ColorScheme.dark(
         primary: statusTeal,
         secondary: statusTeal,
@@ -314,8 +272,7 @@ class AppTheme {
         toolbarHeight: 64,
         iconTheme: IconThemeData(color: Colors.white),
         titleTextStyle: TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
           fontSize: 19,
           color: Colors.white,
@@ -337,8 +294,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: cardBackground,
         contentTextStyle: const TextStyle(
-          fontFamily: 'Inter',
-          color: darkTextMain,
+              color: darkTextMain,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
@@ -422,7 +378,7 @@ class AppTheme {
         upper.contains('TERHUBUNG')) {
       return statusTeal;
     }
-    return const Color(0xFF94A3B8); // slate-400 sebagai default
+    return const Color(0xFF94A3B8);
   }
 
   static IconData severityIcon(String severity) {

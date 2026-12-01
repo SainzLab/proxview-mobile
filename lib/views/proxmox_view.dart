@@ -22,7 +22,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
   final TextEditingController _searchController = TextEditingController();
   late bool _isSummaryMode;
 
-  // Adaptive Theme Colors
   static Color get _bgMain => AppTheme.bgMain;
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _bgSurface => AppTheme.bgSurface;
@@ -356,7 +355,7 @@ class _ProxmoxViewState extends State<ProxmoxView> {
           ModernProgressBar(
             label: 'Penggunaan CPU',
             percentage: node.cpuPercentValue,
-            color: Colors.blue, // Blue for CPU on Light Theme
+            color: Colors.blue,
             customTrailingText: node.cpuUsage,
           ),
           const SizedBox(height: 16),
@@ -684,7 +683,7 @@ class _ProxmoxViewState extends State<ProxmoxView> {
               ModernProgressBar(
                 label: 'Penggunaan CPU (${guest.cpuCores} Core)',
                 percentage: guest.cpuPercentValue,
-                color: Colors.blue, // CPU Blue
+                color: Colors.blue,
                 customTrailingText: guest.cpuUsage,
               ),
               const SizedBox(height: 18),
@@ -910,9 +909,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
     );
   }
 
-  // ===========================================================================
-  // RINGKASAN AGREGAT VM & LXC (MODE RINGKAS - AKTIF & NON-AKTIF)
-  // ===========================================================================
   Widget _buildGuestsSummaryTab(BuildContext context, ProxmoxViewModel vm) {
     final vms = vm.resources.vms;
     final lxcs = vm.resources.lxcs;
@@ -960,7 +956,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         padding: const EdgeInsets.all(16),
         children: [
-          // 1. Hero Card: Total Guest Instances
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -1056,14 +1051,12 @@ class _ProxmoxViewState extends State<ProxmoxView> {
           ),
           const SizedBox(height: 20),
 
-          // 2. Breakdown Section: Mesin Virtual (VM) & Kontainer (LXC)
           const SectionTitle(
             title: 'RINCIAN MESIN',
             icon: Icons.pie_chart_outline_rounded,
           ),
           const SizedBox(height: 12),
 
-          // Card Mesin Virtual (QEMU VM)
           _buildTypeSummaryCard(
             title: 'Virtual Mesin',
             subtitle: 'Mesin Virtual (QEMU VM)',
@@ -1077,7 +1070,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
           ),
           const SizedBox(height: 14),
 
-          // Card Kontainer (LXC)
           _buildTypeSummaryCard(
             title: 'Linux Container',
             subtitle: 'Kontainer Sistem (LXC)',
@@ -1095,9 +1087,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
     );
   }
 
-  // ===========================================================================
-  // RINGKASAN AGREGAT STORAGE (MODE RINGKAS - AKTIF & NON-AKTIF)
-  // ===========================================================================
   Widget _buildStoragesSummaryTab(BuildContext context, ProxmoxViewModel vm) {
     final storages = vm.resources.storages;
 
@@ -1135,7 +1124,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         padding: const EdgeInsets.all(16),
         children: [
-          // 1. Hero Card: Total Storage Cluster
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -1233,7 +1221,6 @@ class _ProxmoxViewState extends State<ProxmoxView> {
           ),
           const SizedBox(height: 20),
 
-          // 2. Status Breakdown Cards: Aktif vs Non-Aktif
           const SectionTitle(
             title: 'STATUS STORAGE',
             icon: Icons.dns_rounded,

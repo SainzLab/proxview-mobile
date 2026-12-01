@@ -17,9 +17,8 @@ class ResourceView extends StatefulWidget {
 }
 
 class _ResourceViewState extends State<ResourceView> {
-  int _selectedCategory = 0; // 0 = Cluster Proxmox, 1 = Target Jaringan
+  int _selectedCategory = 0;
 
-  // Adaptive Theme Colors
   static Color get _bgMain => AppTheme.bgMain;
   static Color get _bgCard => AppTheme.bgCard;
   static Color get _borderSubtle => AppTheme.borderColor;
@@ -34,11 +33,9 @@ class _ResourceViewState extends State<ResourceView> {
     final pveVm = context.watch<ProxmoxViewModel>();
     final netVm = context.watch<NetworkViewModel>();
 
-    // 1. Data Node Fisik
     final totalNodes = pveVm.nodeStatuses.length;
     final onlineNodes = pveVm.nodeStatuses.where((n) => n.isOnline).length;
 
-    // 2. Data VM (QEMU) & LXC (Container)
     final totalVms = pveVm.resources.vms.length;
     final runningVms = pveVm.resources.vms.where((v) => v.isRunning).length;
 
@@ -49,13 +46,11 @@ class _ResourceViewState extends State<ResourceView> {
     final runningGuests = runningVms + runningLxcs;
     final stoppedGuests = totalGuests - runningGuests;
 
-    // 3. Data Storage Cluster
     final totalStorages = pveVm.resources.storages.length;
     final activeStorages =
         pveVm.resources.storages.where((s) => s.isActive).length;
     final inactiveStorages = totalStorages - activeStorages;
 
-    // 4. Data Target Jaringan
     final totalTargets = netVm.allTargets.length;
     final upTargets = netVm.allTargets.where((t) => t.isUp).length;
     final downTargets = totalTargets - upTargets;
@@ -87,7 +82,7 @@ class _ResourceViewState extends State<ResourceView> {
                       'VM/LXC: $runningGuests Aktif • $stoppedGuests Non-Aktif',
                   tertiaryStat:
                       'Storage: $activeStorages Aktif • $inactiveStorages Non-Aktif',
-                  accentColor: AppTheme.statusTeal, // Emerald
+                  accentColor: AppTheme.statusTeal,
                   hasAlert: hasProxmoxAlert,
                 ),
               ),
@@ -102,7 +97,7 @@ class _ResourceViewState extends State<ResourceView> {
                       ? '$downTargets Target Gangguan'
                       : 'Semua Target Normal',
                   tertiaryStat: '$icmpCount ICMP • $tcpCount TCP Socket',
-                  accentColor: Colors.blue, // Blue accent for TCP/ICMP separation
+                  accentColor: Colors.blue,
                   hasAlert: hasNetworkAlert,
                 ),
               ),
